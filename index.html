@@ -365,6 +365,86 @@ body.perpDesk main{padding:6px 9px}
 .perpDesk #coreBar #fullDesk{margin-left:auto}
 .perpDesk #mapState{white-space:nowrap}
 #liqLog div{flex-wrap:wrap}
+/* Integrated chart and right hand inspection panel */
+#scanTools,#levelEntry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;background:#101b2b;border-bottom:1px solid #273447}
+#scanTools input,#levelEntry input{min-width:0;width:64px;background:#0b111c;border:1px solid #374964;border-radius:4px;padding:4px;color:#e9f2ff;font:12px var(--mono)}
+#levelEntry input{width:112px}
+body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp(258px,23vw,350px);gap:6px}
+.unified #scanRail{grid-column:1;grid-row:1;background:#101724;border:1px solid #202c3e;display:flex;flex-direction:column;gap:3px;border-radius:6px;overflow:auto;contain:size;padding:3px}
+#scanRail button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:39px;max-height:66px;font-size:11px;color:#8193ae;background:none;border:none}
+#scanRail button:hover{background:#1c2e45}
+#scanRail button[aria-pressed=true]{color:#72bcff;background:#152539}
+#scanRail button:first-child[aria-pressed=true]{background:#73bcff;color:#081c36;font-weight:650}
+#scanRail svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+.unified #scanPanel{grid-column:3;grid-row:1;display:flex;flex-direction:column;gap:6px;min-width:0;contain:size}
+#scanPanel section{background:#121925;border:1px solid #263142;border-radius:7px;padding:10px 12px}
+#levelPanel{flex:1;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.scanHead,.levelRow,.bookPair,.levelPrice,.roleTrack{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.scanHead{font-size:13px;color:#e1e7f1;font-weight:600}
+.scanHead small{font:11px var(--mono);color:#91a4bb}
+#levelList{width:100%;margin:6px 0;background:#0e1623}
+#holdLevel[aria-pressed=true]{color:#77c9ff;background:#1b3850}
+.levelPrice{font:600 23px var(--mono);gap:8px;justify-content:start}
+.levelPrice b{font:600 12px sans-serif;padding:3px 6px;background:#203144;border-radius:4px}
+.levelPrice small{margin-left:auto;font:11px var(--mono)}
+.levelRow{font-size:11px;color:#9dafc7;margin:8px 0}
+.levelRow strong{font:600 13px var(--mono);color:#76c6fc}
+.levelMeter,.roleTrack,.bookRatio{display:flex;overflow:hidden;height:6px;border-radius:3px;background:#2a394f}
+.roleTrack{gap:2px;margin:6px 0 9px;height:8px}
+.roleTrack i{flex:1;height:100%}
+#levelStats{border-bottom:1px solid #2a3646;margin-bottom:8px;padding-bottom:3px}
+#foundEvents{margin-top:5px;overflow:auto;scrollbar-width:thin;min-height:56px}
+#foundEvents button{display:grid;grid-template-columns:1fr auto auto;width:100%;align-items:center;gap:8px;font-size:11px;padding:6px 1px;background:none;border:none;border-top:1px solid #202c3a;text-align:left;color:#a8b6c8}
+#foundEvents button:hover,#foundEvents button[aria-pressed=true]{background:#213042}
+#foundEvents span{font:11px var(--mono)}
+#nearBook .bookPair{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;font:11px/1.6 var(--mono);text-align:right;gap:0}
+.bookPair i{font-style:normal;padding:0 3px}
+.bookPair i:first-child{text-align:left}
+#nearBook .bookRatio{height:17px;margin:6px 0;font:11px/17px var(--mono)}
+.bookRatio b{padding:0 4px;white-space:nowrap}
+#nearBook .bookPair:first-of-type{color:#8597ad}
+#scanTrend{font:11px var(--mono);white-space:nowrap}
+.unified #fpPanel #vpCanvas{width:clamp(88px,11%,132px)}
+.unified #fpCanvas{background:#0b101a}
+.unified #coreBar{gap:5px}
+.unified #derivChart{height:86px}
+.unified #cvdCanvas{height:68px}
+.unified #monthDates{display:none}
+.unified #monthState{margin-left:auto}
+.unified #monthMore{margin-left:0}
+.unified #mapToggle{color:#85c2ee}
+.unified #levelStats .evidence{color:#c5d3e4;font-size:11px;line-height:1.55;margin:6px 0}
+.unified #scanPanel .scanMuted{font-size:11px;line-height:1.6;color:#9db0c9}
+@media(min-width:1001px){
+  .unified #offline{float:left;width:48%;height:35px}
+  .unified #monthNav{height:35px;margin:0 0 0 calc(48% + 4px);flex-wrap:nowrap;white-space:nowrap}
+  .unified #monthState{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .unified #time{font-size:10px}.unified #pos{min-width:44px}
+  .unified #derivBar{clear:both}
+  .unified #scanPanel #nearBook{padding-block:7px}
+}
+@media(min-width:1001px) and (max-width:1380px){
+  .unified #derivBar button small{display:inline;font-size:10px;margin-left:5px}
+  .unified #derivBar button{padding:5px 6px;font-size:10px}
+  .unified #derivBar strong{font-size:12px;margin-left:5px}
+  .unified #derivBar #oiAt{display:none}
+  .unified #coreBar #fullDesk{display:none}
+}
+@media(max-width:1000px){
+  body.unified #layout{display:flex;flex-direction:column}
+  .unified #scanRail{contain:none;flex-direction:row;overflow:auto;gap:1px}
+  #scanRail button{min-width:49px}
+  .unified #scanPanel{contain:none;order:2;display:grid;grid-template-columns:1fr 1fr}
+  #foundEvents{max-height:150px}
+  .unified #scanPanel section{min-width:0}
+}
+@media(max-width:620px){
+  .unified #scanPanel{display:flex}
+  .unified #fpPanel #vpCanvas{width:74px}
+  .unified #scanRail{flex-wrap:wrap}
+  #scanRail button{min-width:17%;font-size:10px}
+}
+
 </style>
 <main>
 <header>
@@ -425,7 +505,25 @@ body.perpDesk main{padding:6px 9px}
 <button id="liquidTab" aria-expanded="false" title="本次接收的強平快照明細">強平快照 <strong id="liqSum">—</strong><small id="liqAt"></small></button>
 <button id="mapToggle" aria-pressed="true">雙圖</button></div>
 <div id="derivDetail" hidden></div><div id="liqLog" hidden></div>
+<div id="scanTools" hidden>
+<label>觸及範圍 ± <input id="scanBps" type="number" min="1" max="100" step="1" value="3"> bp</label>
+<label>大額成交 ≥ <input id="scanSize" type="number" min="0.01" step="any" value="5"> BTC</label>
+<label>掛單牆 ≥ <input id="scanWall" type="number" min="0.01" step="any" value="10"> BTC</label>
+<label>吸收候選 |Δ| ≥ <input id="scanDelta" type="number" min="1" max="100" value="12"> %</label>
+<button id="scanReset">重設</button></div>
+<form id="levelEntry" hidden><label>新增自訂價位 <input id="customPrice" required type="number" min="0.1" max="10000000" step="0.1" placeholder="USDT"></label><button>加入</button><button type="button" id="dropCustom">清除自訂</button></form>
 <div class="layout" id="layout">
+<aside id="scanRail" hidden aria-label="主圖識別圖層"></aside>
+<aside id="scanPanel" hidden>
+<section id="levelPanel">
+<div class="scanHead"><span>關鍵位分析</span><button id="holdLevel" aria-pressed="false">固定</button></div>
+<select id="levelList" aria-label="選取關鍵價位"></select>
+<div id="levelStats"></div>
+<div class="scanHead"><span>識別事件</span><small id="eventPeriod"></small></div>
+<div id="foundEvents" aria-live="off"></div>
+</section>
+<section id="nearBook"><div class="scanHead"><span>即時盤口</span><small id="bookSpread"></small></div>
+<div id="nearRows"></div></section></aside>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
 <span id="liqKey" title="低掛量 → 高掛量"></span>
@@ -435,7 +533,7 @@ body.perpDesk main{padding:6px 9px}
 <div id="mapRead"></div><canvas id="liqMap" aria-label="即時掛單量熱圖、成交氣泡、強平標記和右側深度分佈"></canvas></section>
 <div class="left">
 <section>
-<div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="coreControls" style="display:contents"></span><button id="coreSettings" aria-expanded="false">參數</button></div>
+<div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="coreSettings" aria-expanded="false">參數</button></div>
 <div class="tools coreOnly" id="corePrefs" hidden>
 <label>VRVP<select id="vpStyle"><option value="split">主賣 × 主買</option><option value="volume">總量</option><option value="delta">Delta</option></select></label>
 <label>價值區<select id="vaPct"><option>68</option><option selected>70</option><option>80</option><option>90</option></select>%</label>
@@ -626,6 +724,9 @@ body.perpDesk main{padding:6px 9px}
 <footer id="status"></footer></main>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
+<p><strong>合併主圖</strong>　點左側的圖層、右軸標籤或右側選單。橙綠色帶是最近 48 小時內已收盤 1m 成交額按每分鐘均價分組的密集區估計，僅從第一次觀測起畫出。藍色是本次接收的真實深度，右緣短條是現時掛量。逐價明細齊備後才列 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖及判定依回放游標，向左平移只改變可視範圍。</p>
+<p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段要有左右各兩根已收盤 K 線確認。假突破為刺穿前 8 根極值再收回，背離為創新高低但 CVD 未跟隨，吸收候選為放量、主動方向和收盤位置相反且達 Delta 門檻。大額按聚合成交計，掛單牆須連續觀測至少 3 秒。這些是規則標記，不代表逐單身分。自訂價位、門檻和固定選擇只在本次看盤有效。</p>
+<p><strong>歷史反應</strong>　用已載入的已收盤 15m K 線，前收盤在範圍外、當根觸及才計一次。再過 3 根收在另一側算穿越，退回原側算守住，區間內為未定。觀察窗不重疊。百分比只計方向相同且結果明確的樣本，至少 5 次才顯示。是事後統計，並非預測機率。</p>
 <p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，顏色依可視掛量相對強度變化。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
 <p><strong>30 日＋即時</strong>　先載入已收盤 K 線，使用 Binance USDⓈ-M 永續合約成交價，按聚合成交 ID 銜接歷史與即時，同價同方向的成交可能合併。盤中依聚合組數計算，15 分鐘收盤核對後採官方成交筆數。連線中斷時保留畫面並重新補數。暫停或倒帶仍接收最新成交，按「回到即時」恢復跟隨。「停止接收」會關閉串流。沒有逐單委託或錄製。</p>
 <p><strong>Binance 最近 30 日</strong>　依 Binance 的 UTC 時間及已公布的 BTCUSDT 逐筆日檔決定範圍。先載入官方 K 線與主動買賣量，逐筆檔核對完成後再展開足跡、VRVP 與 CVD 高低點。超過兩天請按「載入可視逐筆」，整月可能超過 1 GB。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
@@ -1985,7 +2086,7 @@ function fpLayout(w,h){
   const target=live?151:125;
   const fitDays=span===DAY&&now-first>=5;
   const initial=fitDays?Math.max(5,Math.min(50,edge/(now-first+1))):edge/Math.max(2,Math.round(edge/target));
-  const width=Math.min(edge,fp.width||initial);
+  const width=Math.min(edge,fp.width||(r.continuous&&recognition.on()&&!fitDays?Math.max(10,Math.min(26,edge/38)):initial));
   const compact=width<(fp.g?.compact?footprintEnter:candleEnter);
   const timeStride=Math.max(1,Math.ceil((span>=3600000&&span<DAY?94:span<60000?80:58)/width));
   const count=edge/width, earliest=Math.min(now+1,first+count);
@@ -2059,6 +2160,7 @@ function paintFootprint(){
   rect(0,0,w,h,'#0a121e');
   rect(0,bottom,w,h-bottom,'#101a29');
   c.save();c.beginPath();c.rect(0,0,edge,h);c.clip();
+  if(r.continuous&&recognition.on()){drawSideProfile(g,hit);recognition.background(c,g)}
   if(x(from)>0){
     rect(0,0,x(from),h,'#09111c');
     if(x(from)>155)text('取樣前無資料',x(from)/2,bottom/2,sub,12);
@@ -2070,7 +2172,7 @@ function paintFootprint(){
     if(m%g.timeStride===0)rect(Math.round(a),0,1,h,line);
     const incomplete=(m===now&&r.time<(m+1)*span-1)||m*span<(fp.history?.start??(r.start||0));
     const label=barTime(m*span,span)+(incomplete?'*':'');
-    if(m%g.timeStride===0)text(label,centre,h-12,m===now?'#8dc4ff':sub,11,m===now);
+    if(m%g.timeStride===0)text(label,Math.max(26,Math.min(edge-label.length*3.5,centre)),h-12,m===now?'#8dc4ff':sub,11,m===now);
   }
   for(const dy of compact?[0,48]:[0,24,48])rect(0,bottom+dy,w,1,line);
   const stride=g.grid*Math.max(1,Math.ceil(15/step));
@@ -2082,8 +2184,15 @@ function paintFootprint(){
   const cellQty=n=>live&&n!==0&&Math.abs(n)<500?String(n/100000):qty(n);
   const change=n=>(n>0?'+':'')+cellQty(n);
   const maxVol=Math.max(1,...visible.map(b=>b.volume));
+  const deltaScale=maxVol/Math.max(1,...visible.map(b=>Math.abs(b.delta)));
+  if(compact&&r.continuous&&recognition.on())rect(0,bottom+24,edge,1,line);
   for(const b of visible){
     const a=x(b.m),centre=a+width/2;
+    if(compact&&r.continuous&&recognition.on()){
+      const dy=20*b.delta/maxVol;
+      rect(centre-width*.34,bottom+24,width*.68,-dy*deltaScale,tint(b.delta));
+      continue;
+    }
     if(compact){
       const barHeight=Math.max(1,43*b.volume/maxVol);
       rect(centre-width*.32,bottom+47-barHeight,width*.64,barHeight,tint(b.close-b.open)+'85');
@@ -2169,22 +2278,24 @@ function paintFootprint(){
     dash(cx,0,cx,bottom,'#cbe0fe99');dash(0,cy,edge,cy,'#cbe0feae');
     if(!compact){c.strokeStyle='#daeaff';c.lineWidth=1;c.strokeRect(x(hit.m)+1,cy-step/2,width-2,step)}
   }
+  if(r.continuous&&recognition.on())recognition.overlay(c,g);
   focusDesk.paint(c,g);
   if(r.continuous)futuresDesk.mark(c,g);
   c.restore();
   const axis=edge+(w-edge)/2;
   rect(edge,0,w-edge,h,'#111d2c');rect(edge,0,1,h,'#2b3c52');
   for(let p=firstP;p<=topP;p+=stride){
-    if(y(p)>8&&y(p)<bottom-8)text(fmt(p),axis,y(p),sub,11);
+    if(!(r.continuous&&recognition.on()&&recognition.enabled('levels'))&&y(p)>8&&y(p)<bottom-8)text(fmt(p),axis,y(p),sub,11);
   }
   function flag(p,color){
     if(p==null||y(p)<0||y(p)>bottom)return;
     const cy=Math.max(10,Math.min(bottom-10,y(p)));
     rect(edge,cy-10,w-edge,20,color);text(fmt(p),axis,cy,'#081722',11,true);
   }
+  if(r.continuous&&recognition.on())recognition.axis(c,g,w);
   if(to===now)flag(last,'#89bfff');
   flag(picked,gold);flag(layers.hover?.p??hit?.p,'#e3eeff');
-  text(live?unit():'Volume',axis,bottom+(compact?24:13),sub);
+  text(compact&&r.continuous&&recognition.on()?'Δ mBTC':live?unit():'Volume',axis,bottom+(compact?24:13),sub);
   if(!compact)text('Delta',axis,bottom+37,sub);
   text('UTC',axis,h-12,sub);
   if(r.continuous)futuresDesk.chart(g,hit);
@@ -2246,6 +2357,7 @@ fpCanvas.onpointerdown=e=>{
   if(e.button!==0||!fp.g||fp.drag||layers.gesture)return;
   fpCanvas.setPointerCapture(e.pointerId);
   const pt=fpPoint(e),g=fp.g;
+  if(r.continuous&&recognition.on()&&recognition.pick(pt))return;
   if(coreMode()){
     const badge=focusDesk.at(pt);
     if(badge){badge.action();return}
@@ -2819,7 +2931,7 @@ function drawCvd(g,hit,buy,sell){
   cvdCanvas.setAttribute('aria-label','CVD '+(bar?barTime(bar.m*g.span,g.span,true)+' '+studyDelta(bar.close):'無成交'));
 }
 function drawLayers(g,hit,buy,sell){
-  drawSideProfile(g,hit);
+  if(!r.continuous||!recognition.on())drawSideProfile(g,hit);
   drawCvd(g,hit,buy,sell);
   if(!coreMode()){drawHistogram(g,hit,buy,sell);drawPeer(g,hit,buy,sell)}
 }
@@ -5878,6 +5990,472 @@ function startContinuous(book){
 }
 $('liveEdge').onclick=()=>{if(r.continuous)followNow(r)};
 
+// Confirmed bars only. Fixed-price history describes prior reactions, not forecasts.
+function levelReactions(rows,p,tolerance){
+  const out=[];
+  let lastEnd=-1;
+  for(let i=1;i+3<rows.length;i++){
+    const q=rows[i],prior=rows[i-1],end=rows[i+3];
+    if(i<=lastEnd||end.ms-prior.ms!==3600000||Math.abs(prior.close-p)<=tolerance||
+       q.low>p+tolerance||q.high<p-tolerance)continue;
+    const side=prior.close>p?1:-1;
+    const result=Math.abs(end.close-p)<=tolerance?0:Math.sign(end.close-p)*side;
+    out.push({ms:q.ms,side,result});lastEnd=i+3;
+  }
+  return out;
+}
+function identifyBars(bars,threshold){
+  const turns=[],events=[],tr=[];
+  const event=(b,name,dir,price,why)=>events.push({m:b.m,name,dir,price,why});
+  for(let i=0;i<bars.length;i++){
+    const b=bars[i],before=bars[i-1]?.close??b.open;
+    tr.push(Math.max(b.high,before)-Math.min(b.low,before));
+    if(i>=4){
+      const win=bars.slice(i-4,i+1),z=bars[i-2];
+      if(b.m-win[0].m===4)for(const dir of [1,-1]){
+        const k=dir===1?'low':'high';
+        if(win.every(a=>a===z||dir*(a[k]-z[k])>0))turns.push({m:z.m,price:z[k],dir,known:b.m});
+      }
+    }
+    if(i<8||b.m-bars[i-8].m!==8)continue;
+    const prior=bars.slice(i-8,i),avg=prior.reduce((s,a)=>s+a.volume,0)/8;
+    for(const dir of [1,-1]){
+      const k=dir===1?'low':'high',ref=prior.reduce((a,c)=>dir*(c[k]-a[k])<=0?c:a);
+      const beyond=dir*(b[k]-ref[k])<0;
+      if(beyond&&dir*(b.close-ref[k])>0)
+        event(b,'假突破',dir,ref[k],'刺穿前 8 根'+(dir===1?'最低':'最高')+'價，收盤回到區間內');
+      if(beyond&&dir*(b.cvd-ref.cvd)>0)
+        event(b,'背離',dir,b[k],'價格創 8 根新'+(dir===1?'低':'高')+'，收盤 CVD 未同步');
+      if(b.volume>=avg&&b.volume>0&&-dir*b.delta/b.volume>=threshold/100&&
+         b.high>b.low&&dir*(b.close-(b.high+b.low)/2)>=(b.high-b.low)*.15)
+        event(b,'吸收候選',dir,b[k],'量達前 8 根均量，Δ 佔比 '+(100*b.delta/b.volume).toFixed(1)+'%，收盤靠近反向端');
+    }
+  }
+  const n=Math.min(14,tr.length);
+  const atr=n?tr.slice(-n).reduce((a,b)=>a+b,0)/n:0;
+  const move=bars.length>8?bars.at(-1).close-bars.at(-9).close:null;
+  return {turns,events,atr,trend:move==null?'待樣本':move>atr?'上行':move< -atr?'下行':'盤整'};
+}
+const recognition=(()=>{
+  const red='#ff7c83',green='#54d69d',blue='#75bcff',gold='#ffc37d';
+  const ink=dir=>dir===1?green:red;
+  const price=p=>p.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const amt=n=>'$'+(n>=1e6?(n/1e6).toFixed(2)+'M':n>=1000?(n/1000).toFixed(1)+'K':Math.round(n));
+  const settings={scanBps:3,scanSize:5,scanWall:10,scanDelta:12};
+  let state;
+  const tools=[
+    ['levels','關鍵位','M3 5H16 M3 12H21 M3 19H13 M18 3V7 M15 17V21'],
+    ['prefs','門檻','M3 7H21 M3 17H21 M8 4V10 M16 14V20'],
+    ['add','加價位','M12 4V20 M4 12H20'],
+    ['swing','波段','M2 18L8 7L13 15L19 4L22 11'],
+    ['events','事件','M5 21V3H19L15 8L19 13H5'],
+    ['trades','大額','M14 10A5 5 0 1 1 4 10A5 5 0 1 1 14 10 M20 17A3 3 0 1 1 14 17A3 3 0 1 1 20 17'],
+    ['walls','掛單','M3 4H20V7H3Z M3 11H15V14H3Z M3 18H10V21H3Z'],
+    ['liqs','強平','M5 5L19 19 M19 5L5 19'],
+    ['zones','密集帶','M3 5H21V9H3Z M3 14H21V19H3Z'],
+    ['foot','足跡','M4 3H20V21H4Z M12 3V21 M4 9H20 M4 15H20']
+  ];
+  const rail=$('scanRail');
+  for(const [key,name,path] of tools){
+    const button=document.createElement('button');button.dataset.layer=key;
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+name;
+    button.onclick=()=>{
+      if(!state)return;
+      if(key==='foot'){$('chartType').click();return}
+      const show=!enabled(key);state.layers[key]=show;
+      button.setAttribute('aria-pressed',show);
+      if(key==='prefs')$('scanTools').hidden=!show;
+      if(key==='add'){$('levelEntry').hidden=!show;if(show)$('customPrice').focus()}
+      render();
+    };
+    rail.append(button);
+  }
+  function enabled(key){return !!state?.layers[key]}
+  function on(){return state&&!state.d.split}
+  function render(){if(state&&stocked){state.cache=null;paintFootprint()}}
+  function setLevel(l,fixed=true){
+    if(!l)fixed=false;
+    state.selected=l&&fixed&&l.id!=='自訂'?{...l,at:state.cache?.end??state.d.book.time}:l;state.fixed=fixed;
+    $('holdLevel').textContent=fixed?'解除固定':'固定';
+    $('holdLevel').setAttribute('aria-pressed',fixed);
+  }
+  function mode(show){
+    document.body.classList.toggle('unified',show);
+    $('mapToggle').textContent=show?'切換雙圖':'合併主圖';
+    for(const id of ['scanPanel','scanRail','scanTrend'])$(id).hidden=!show;
+    $('levelEntry').hidden=!show||!enabled('add');$('scanTools').hidden=!show||!enabled('prefs');
+    if(state)state.cache=null;
+    fp.width=null;fp.step=fp.centre=null;
+  }
+  function open(d){
+    state={d,layers:{},custom:[],hits:[],walls:[],mins:new Map(),config:{...settings},version:0};
+    for(const b of rail.children){
+      const k=b.dataset.layer;
+      b.setAttribute('aria-pressed',state.layers[k]=!['prefs','add','foot'].includes(k));
+    }
+    for(const k in settings)$(k).value=settings[k];
+    setLevel(null,false);mode(true);
+    $('nearRows').textContent='等待永續合約深度…';$('bookSpread').textContent='';
+  }
+  function close(){
+    if(!state)return;
+    mode(false);state=null;
+  }
+  function stopped(){if(state){state.bookHTML=null;state.walls=[];orderBook(null);render()}}
+  function orderBook(b){
+    const el=$('nearRows');
+    if(!b){el.textContent='即時深度未連線';$('bookSpread').textContent='';return}
+    const bids=[...b.raw.B].sort((a,z)=>z[0]-a[0]).slice(0,5);
+    const asks=[...b.raw.A].sort((a,z)=>a[0]-z[0]).slice(0,5);
+    if(!bids.length||!asks.length)return;
+    const total=rows=>rows.reduce((v,[p,q])=>v+p*q,0);
+    const bid=Math.round(100*total(bids)/(total(bids)+total(asks)));
+    $('bookSpread').textContent='價差 '+(asks[0][0]-bids[0][0]).toFixed(1);
+    let html='<div class="bookRatio" style="background:linear-gradient(90deg,#22503f '+bid+'%,#572b36 '+bid+'%)"><b>買 '+bid+'%</b><b>賣 '+(100-bid)+'%</b></div>';
+    const peak=Math.max(...bids.concat(asks).map(a=>a[1]));
+    for(let i=0;i<Math.min(bids.length,asks.length);i++){
+      const [p,q]=bids[i],[a,v]=asks[i];
+      html+='<div class="bookPair"><i>'+amt(p*q/1e8)+'</i><i style="color:'+green+';background:linear-gradient(to left,#194034 '+100*q/peak+'%,transparent 0)">'+price(p)+'</i><i style="color:'+red+';background:linear-gradient(to right,#452a39 '+100*v/peak+'%,transparent 0)">'+price(a)+'</i><i>'+amt(a*v/1e8)+'</i></div>';
+    }
+    if(html!==state.bookHTML)el.innerHTML=state.bookHTML=html;
+  }
+  function update(d){
+    if(!state||d!==state.d||!on())return;
+    const f=d.frames.at(-1);
+    if(!d.depth||!f||Date.now()-f.ms>3000){state.bookHTML=null;state.walls=[];orderBook(null);return}
+    orderBook(d.depth);
+    if(state.lastFrame===f)return;
+    state.lastFrame=f;
+    const walls=[];
+    for(let i=0;i<f.levels.length;i++){
+      const p=f.lo+i,q=f.levels[i];
+      if(!(q>=state.config.scanWall))continue;
+      let start=f.ms;
+      for(let j=d.frames.length-2;j>=0;j--){
+        const prev=d.frames[j];
+        if(start-prev.ms>1400||!(prev.levels[p-prev.lo]>=state.config.scanWall))break;
+        start=prev.ms;
+      }
+      if(f.ms-start>=3000)walls.push({price:p,size:q,ms:f.ms,start,dir:p<f.mid?1:-1});
+    }
+    state.walls=walls.sort((a,b)=>b.size-a.size).slice(0,5);
+    if(stocked&&d.book.follow)paintFootprint();
+  }
+  async function minutes(d,signal){
+    // A 1m VWAP is a proxy for the minute's traded location, never an order book.
+    const s=state;if(!s)return;
+    let end=Math.floor(Date.now()/60000)*60000-1;
+    const fetchPage=async(last,limit)=>{
+      const rows=await recentApi('klines?symbol=BTCUSDT&interval=1m&limit='+limit+'&endTime='+last,signal);
+      if(signal.aborted||s!==state||d!==s.d)return;
+      for(const [ms,,,,,qty,finish,quote] of rows){
+        const vwap=+quote/+qty;
+        if(ms%60000||finish!==ms+59999||finish>last||!(vwap>0&&Number.isFinite(vwap)&&+qty>0))continue;
+        s.mins.set(ms,{ms,p:vwap,volume:+quote});
+      }
+      s.version++;render();
+    };
+    for(let i=0;i<3&&!signal.aborted;i++){
+      try{await fetchPage(end,1000)}catch{}
+      end-=60000000;
+    }
+    if(signal.aborted)return;
+    const timer=setInterval(async()=>{
+      const last=Math.floor(Date.now()/60000)*60000-1;
+      try{await fetchPage(last,5)}catch{}
+      for(const ms of s.mins.keys())if(ms<last-3000*60000)s.mins.delete(ms);
+    },60000);
+    signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+  }
+  function collect(g){
+    const s=state,d=s.d,book=d.book,ref=book.lastPrice??g.visible.at(-1)?.raw.close;
+    const end=Math.min(book.time,(g.to+1)*g.span-1);
+    const latest=book.follow&&g.to===g.now&&d.depth&&Date.now()-(d.frames.at(-1)?.ms||0)<3000;
+    const key=[g.from,g.to,g.span,g.grid,book.time,book.revision,s.version,d.liq.length,latest&&s.lastFrame?.ms,layers.dist?.total].join('/');
+    if(s.cache?.key===key)return s.cache;
+    const rows=[];
+    for(const q of book.quarters.values())if(q.ms+QUARTER-1<=end&&q.ms>=end-30*DAY)rows.push(q);
+    if(s.fixed&&s.selected?.at>end)setLevel(null);
+    const bars=[];
+    if(g.span>=QUARTER){
+      for(const q of rows){
+        const m=Math.floor(q.ms/g.span);
+        if((m+1)*g.span-1>end||m<g.from-40||m>g.to||m*g.span<book.start)continue;
+        let b=bars.at(-1);
+        if(!b||m!==b.m){b={m,open:q.open,high:q.high,low:q.low,volume:0,delta:0};bars.push(b)}
+        b.high=Math.max(b.high,q.high);b.low=Math.min(b.low,q.low);
+        b.close=q.close;b.volume+=q.volume;b.delta+=q.delta;b.cvd=q.priorCvd+q.delta;
+      }
+    }else for(const b of g.visible){
+      if((b.m+1)*g.span-1<=end)bars.push({...b.raw,m:b.m,volume:b.volume,delta:b.delta,cvd:layers.series.get(b.m)?.close});
+    }
+    const {events,turns,trend,atr}=identifyBars(bars,s.config.scanDelta);
+    const last=g.to===g.now?ref:g.visible.at(-1)?.raw.close;
+    const list=[];
+    function add(id,name,p,why,ms=0){
+      if(p>0&&Number.isFinite(p))list.push({id,name,p,why,ms});
+    }
+    const day=utcDay(end),week=day-((new Date(day).getUTCDay()+6)%7)*DAY;
+    for(const [until,n,tag,desc] of [[day,1,'PD','昨日'],[week,7,'PW','上週']]){
+      const period=rows.filter(q=>q.ms>=until-n*DAY&&q.ms<until);
+      if(period.length===96*n){
+        add(tag+'H',desc+'高點',Math.max(...period.map(q=>q.high)),desc+'完整 UTC 時段最高成交價',until);
+        add(tag+'L',desc+'低點',Math.min(...period.map(q=>q.low)),desc+'完整 UTC 時段最低成交價',until);
+      }
+    }
+    for(const t of turns.slice(-8).reverse())add(t.dir===1?'低點':'高點',t.dir===1?'波段低點':'波段高點',t.price,'左右各兩根收盤後確認的局部轉折',(t.known+1)*g.span-1);
+    const dist=layers.dist;
+    if(dist?.total){
+      for(const [k,name] of [['poc','成交量控制點'],['vah','價值區上緣'],['val','價值區下緣']])add(k.toUpperCase(),name,dist[k],'已核對的可視區逐價成交分佈');
+      const peaks=[...dist.levels].filter(([p,t])=>t.volume>=dist.max*.5&&p!==dist.poc&&t.volume>(dist.levels.get(p-g.grid)?.volume||0)&&t.volume>=(dist.levels.get(p+g.grid)?.volume||0));
+      for(const [p] of peaks.sort((a,b)=>b[1].volume-a[1].volume).slice(0,4))add('HVN','高量節點',p,'局部成交峰值達 POC 成交量一半');
+    }
+    const buckets=new Map(),size=Math.max(1,Math.round((atr||50)/10));
+    for(const t of s.mins.values()){
+      if(t.ms<g.from*g.span||t.ms+59999>end)continue;
+      const p=Math.round(t.p/size)*size,rec=buckets.get(p)||{p,ms:t.ms,volume:0,n:0};
+      rec.ms=Math.min(t.ms,rec.ms);rec.volume+=t.volume;rec.n++;buckets.set(p,rec);
+    }
+    const zones=[];
+    for(const z of [...buckets.values()].sort((a,b)=>b.volume-a.volume)){
+      if(z.n<2||zones.some(a=>Math.abs(a.p-z.p)<size*2))continue;
+      zones.push(z);
+      if(enabled('zones'))add('密集','成交密集帶',z.p,'1m 均價分組估計 · 每格 '+size+' USDT · '+z.n+' 根共 '+amt(z.volume),z.ms);
+      if(zones.length>=8)break;
+    }
+    const walls=latest&&enabled('walls')?s.walls:[];
+    for(const t of walls)add('掛單','持續掛單牆',t.price,fmtSize(t.size)+' BTC · 同一美元格連續 '+((t.ms-t.start)/1000).toFixed(1)+' 秒達門檻',t.start);
+    for(const p of s.custom)add('自訂','自訂價位',p,'本次看盤手動加入的價位');
+    const active=events.filter(e=>e.m>=g.from);
+    if(enabled('events')===false)active.length=0;
+    if(enabled('trades'))for(const t of d.trades){
+      if(t.ms<g.bounds[0]||t.ms>end||t.qty/1e8<s.config.scanSize)continue;
+      active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.side==='B'?'大買':'大賣',dir:t.side==='B'?1:-1,price:t.exact,why:'主動聚合成交 '+fmtSize(t.qty/1e8)+' BTC'});
+    }
+    if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'已接收強平快照 '+amt(t.usd)});
+    if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:fmtSize(t.size)+' BTC · 持續至少 3 秒'});
+    active.sort((a,b)=>(b.ms??(b.m+1)*g.span-1)-(a.ms??(a.m+1)*g.span-1));
+    const nearest=list.slice().sort((a,b)=>Math.abs(a.p-last)-Math.abs(b.p-last));
+    if(!s.fixed)s.selected=nearest.find(l=>l.id!=='掛單')||nearest[0];
+    if(s.selected&&!list.some(l=>same(l,s.selected)))list.unshift(s.selected);
+    return s.cache={key,list,rows,events:active,turns,last,atr,trend,zones,buckets,size,walls,end};
+  }
+  const fmtSize=n=>n.toFixed(3);
+  const same=(a,b)=>a&&b&&a.p===b.p&&a.id===b.id;
+  function background(c,g){
+    const s=state,d=s.d,a=collect(g);
+    s.hits=[];
+    // A separate estimate may fill the side panel while exact VRVP is unavailable.
+    // It is never used for the POC, value area or high-volume node calculations.
+    if(!vpCanvas.hidden&&!layers.dist&&a.buckets.size&&enabled('zones')){
+      const {c:vp,w,label}=layerCanvas(vpCanvas);
+      const peak=Math.max(...Array.from(a.buckets.values(),z=>z.volume));
+      const height=Math.max(1,Math.min(18,g.step*a.size/g.grid-1));
+      vp.save();vp.beginPath();vp.rect(0,0,w,g.bottom);vp.clip();
+      for(const z of a.buckets.values()){
+        const width=Math.max(1,(w-6)*z.volume/peak);
+        vp.fillStyle=z.p>a.last?'#ab693e':'#238469';
+        vp.fillRect(1,g.y(z.p)-height/2,width,height);
+      }
+      vp.restore();
+      label('1m 均價估算',w/2,g.bottom+14,gold,'center',10,w-4);
+      label('VRVP 待補',w/2,g.bottom+36,'#a9bfd3','center',10,w-4);
+      vpCanvas.setAttribute('aria-label','已取得的 1 分鐘均價分組成交額估算，待逐筆');
+    }
+    rail.querySelector('[data-layer=foot]').setAttribute('aria-pressed',!g.compact);
+    const {edge,bottom,x,y}=g;
+    c.save();c.beginPath();c.rect(0,0,edge,bottom);c.clip();
+    if(enabled('zones'))for(const z of a.zones){
+      const left=Math.max(0,x((z.ms+60000)/g.span)),cy=y(z.p);
+      if(left>=edge||cy<0||cy>bottom)continue;
+      const color=z.p>a.last?'255,148,60':'46,192,135';
+      const fade=c.createLinearGradient(left,0,edge,0);
+      const alpha=(g.compact?.78:.21)*Math.sqrt(z.volume/a.zones[0].volume);
+      fade.addColorStop(0,'rgba('+color+',.03)');
+      fade.addColorStop(.65,'rgba('+color+','+alpha*.72+')');
+      fade.addColorStop(1,'rgba('+color+','+alpha+')');
+      const height=Math.max(4,Math.min(18,g.step*a.size/g.grid*1.35));
+      c.fillStyle=fade;c.fillRect(left,cy-height*.5,edge-left,height);
+      c.globalAlpha=.21;c.fillRect(left,cy-height,edge-left,height*2);c.globalAlpha=1;
+    }
+    if(enabled('walls')){
+      const frames=d.frames;
+      const bins=new Map();
+      for(const f of frames){
+        if(f.ms<g.bounds[0]||f.ms>a.end)continue;
+        const px=Math.floor(x(f.ms/g.span));
+        bins.set(px,f);
+      }
+      for(const [px,f] of bins){
+        for(let i=0;i<f.levels.length;i++){
+          const q=f.levels[i];
+          if(!(q>0))continue;
+          c.fillStyle='rgba(60,184,255,'+Math.min(.9,.6*q/s.config.scanWall)+')';
+          c.fillRect(px,y(f.lo+i+.5),Math.max(1,g.width*500/g.span),Math.max(1,g.step/g.grid));
+        }
+      }
+      for(const t of a.walls){
+        const left=x(t.start/g.span),right=x(Math.min(g.right,t.ms/g.span));
+        c.fillStyle='#62ceff';c.fillRect(left,y(t.price)-1,Math.max(1,right-left),2);
+      }
+    }
+    if(enabled('levels')){
+      for(const l of a.list){
+        if(l.id==='密集'||l.id==='掛單'||l.id==='HVN')continue;
+        const cy=y(l.p),left=Math.max(0,x(l.ms/g.span));
+        c.fillStyle=l.p>a.last?'#ff788947':'#70edbb47';
+        c.fillRect(left,cy,edge-left,1);
+      }
+      const l=s.selected;
+      if(l){
+        const cy=y(l.p),tol=l.p*s.config.scanBps/10000;
+        c.fillStyle='#a9cfff14';c.fillRect(0,y(l.p+tol),edge,2*g.step*tol/g.grid);
+        c.strokeStyle='#c1d9ff';c.setLineDash([6,4]);c.beginPath();c.moveTo(0,cy);c.lineTo(edge,cy);c.stroke();c.setLineDash([]);
+      }
+    }
+    c.restore();
+  }
+  function overlay(c,g){
+    const s=state,a=s.cache;
+    if(!a)return;
+    if(g.compact&&enabled('swing')){
+      c.save();c.strokeStyle='#e7ba6d99';c.lineWidth=1.2;c.beginPath();
+      for(const t of a.turns)c.lineTo(g.x(t.m+.5),g.y(t.price));
+      c.stroke();c.restore();
+    }
+    const placed=[];
+    for(const e of a.events){
+      const px=g.x(e.m+.5),py=g.y(e.price),large=e.name==='大買'||e.name==='大賣';
+      if(px<0||px>g.edge||py<0||py>g.bottom)continue;
+      const color=e.name==='掛單牆'?blue:ink(e.dir);
+      c.fillStyle=color;
+      if(large){
+        c.beginPath();c.arc(g.x(e.ms/g.span),py,4,0,Math.PI*2);c.fill();continue;
+      }
+      if(!g.compact||placed.length>=18)continue;
+      const w=e.name.length*11+8,l=Math.max(0,Math.min(g.edge-w,px-w/2));
+      const top=Math.max(2,Math.min(g.bottom-17,py+(e.dir===1?10:-26)));
+      if(placed.some(b=>b.x<l+w+3&&b.x+b.w+3>l&&Math.abs(b.y-top)<19))continue;
+      placed.push({x:l,y:top,w});
+      c.beginPath();c.moveTo(px,py);c.lineTo(px-4,py+7*e.dir);c.lineTo(px+4,py+7*e.dir);c.fill();
+      c.fillStyle='#090f1be8';c.fillRect(l,top,w,16);
+      c.fillStyle=color;c.textAlign='center';c.font='600 10px sans-serif';c.fillText(e.name,l+w/2,top+8);
+      s.hits.push({x:l,y:top,w,h:16,event:e});
+    }
+    c.save();c.fillStyle='#99adc8';c.font='10px sans-serif';c.textAlign='left';
+    const note=[enabled('zones')&&a.zones.length?'橙綠 · 1m 成交估計':'',enabled('walls')&&a.walls.length?'藍 · 持續掛單':''].filter(Boolean).join('    ');
+    if(note&&g.compact&&g.edge>320)c.fillText(note,7,11);
+    c.restore();
+  }
+  function axis(c,g,w){
+    const s=state,a=s.cache;
+    if(!a)return;
+    if(enabled('levels')){
+      c.save();c.textAlign='center';c.font='600 10px Menlo,monospace';c.textBaseline='middle';
+      const taken=[g.y(a.last)];
+      const order=[s.selected,...a.list.filter(l=>!same(l,s.selected))].filter(Boolean);
+      for(const l of order){
+        const y=g.y(l.p),sel=same(l,s.selected);
+        if(y<10||y>g.bottom-10||taken.some(t=>Math.abs(t-y)<18))continue;
+        taken.push(y);
+        c.fillStyle=sel?'#24456a':'#0e1a29';c.fillRect(g.edge,y-8.5,w-g.edge,17);
+        c.fillStyle=sel?'#c0e3ff':l.id==='掛單'?blue:l.p>a.last?red:green;
+        c.fillText(l.id+' '+price(l.p),g.edge+(w-g.edge)/2,y,w-g.edge-4);
+        s.hits.push({x:g.edge,y:y-9,w:w-g.edge,h:18,level:l});
+      }
+      const stride=g.grid*Math.max(1,Math.ceil(35/g.step));
+      const lo=g.centre-g.bottom/2*g.grid/g.step;
+      for(let p=Math.ceil(lo/stride)*stride;g.y(p)>8;p+=stride){
+        const y=g.y(p);if(y>g.bottom-9||taken.some(t=>Math.abs(y-t)<17))continue;
+        c.fillStyle='#92a6c0';c.fillText(price(p),g.edge+(w-g.edge)/2,y);
+      }
+      c.restore();
+    }
+    panel(a,g);
+  }
+  function panel(a,g){
+    const s=state,l=s.selected,options=a.list.slice().sort((a,b)=>b.p-a.p);
+    const str=options.map(v=>v.id+v.p).join('|');
+    s.options=options;
+    if(s.optionKey!==str){
+      s.optionKey=str;
+      $('levelList').replaceChildren(...options.map((v,i)=>new Option(v.name+'　'+price(v.p),i)));
+    }
+    $('levelList').selectedIndex=options.findIndex(v=>same(v,l));
+    const trend=$('scanTrend');
+    trend.textContent=a.trend+' · ATR '+a.atr.toFixed(1);
+    trend.style.color=a.trend==='上行'?green:a.trend==='下行'?red:gold;
+    let html='<div class="scanMuted">等待足夠的收盤資料</div>';
+    if(l&&Number.isFinite(a.last)){
+      const tol=l.p*s.config.scanBps/10000;
+      let side=a.last>=l.p?1:-1;
+      if(Math.abs(a.last-l.p)<=tol){
+        const prior=a.rows.findLast(q=>Math.abs(q.close-l.p)>tol);
+        if(prior)side=prior.close>l.p?1:-1;
+      }
+      const tests=levelReactions(a.rows,l.p,tol),matched=tests.filter(t=>t.side===side&&t.result);
+      const n=matched.length,k=matched.filter(t=>t.result<0).length;
+      const pct=n>=5?Math.round(100*k/n):null;
+      const role=(side===1?'支撐':'阻力')+(Math.abs(a.last-l.p)<=tol?'測試':'');
+      const dist=100*(l.p-a.last)/a.last;
+      const distance=Math.abs(dist)<.005?'＜0.01%':(dist>0?'+':'')+dist.toFixed(2)+'%';
+      html='<div class="levelPrice">'+price(l.p)+'<b style="color:'+ink(side)+'">'+role+'</b><small>'+distance+'</small></div>'+
+        '<div class="evidence">'+l.why+'</div>'+
+        '<div class="levelRow" title="最多回看 30 日。由同側觸及 ±'+s.config.scanBps+' bp 後第 3 根 15m 收盤在對側的比例。排除未定與重疊樣本，至少 5 次才顯示。屬事後統計。">同側歷史穿越率 <strong>'+(pct==null?'樣本不足':pct+'%')+'</strong></div>'+
+        '<div class="levelMeter" style="background:'+(pct==null?'#293449':'linear-gradient(90deg,#4bb68d '+(100-pct)+'%,#f47a7f '+(100-pct)+'%)')+'"></div>'+
+        '<div class="levelRow"><span>守住 '+(n-k)+'</span><span>有效 '+n+' 次</span><span>穿越 '+k+'</span></div>'+
+        '<div class="levelRow"><span>近期 <b style="color:'+green+'">支撐</b> / <b style="color:'+red+'">阻力</b></span><span>15m · 3 根後判定</span></div>'+
+        '<div class="roleTrack">'+tests.slice(-16).map(t=>'<i style="background:'+ink(t.side)+'" title="'+fullUtc(t.ms)+' UTC · '+(t.side===1?'支撐':'阻力')+' · '+(t.result===0?'未定':t.result===1?'守住':'穿越')+'"></i>').join('')+'</div>';
+    }
+    if(html!==s.stats){$('levelStats').innerHTML=s.stats=html}
+    $('eventPeriod').textContent='可視區 · '+a.events.length+' 筆';
+    const recent=a.events.slice(0,50);
+    const key=g.span+' '+recent.map(t=>t.m+t.name+t.price+t.why+t.ms).join('/');
+    if(key!==s.eventKey){
+      s.eventKey=key;
+      $('foundEvents').replaceChildren(...recent.map(e=>{
+        const button=document.createElement('button');
+        const time=e.ms??(e.m+1)*g.span-1;
+        const at=g.span===DAY?dateUtc(time).slice(5):stamp(time).slice(0,5);
+        button.innerHTML='<span>'+at+'</span><b style="color:'+ink(e.dir)+'">'+e.name+'</b><span>'+price(e.price)+'</span>';
+        button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
+      }));
+      if(!recent.length)$('foundEvents').textContent='目前視窗沒有符合門檻的事件';
+    }
+  }
+  function selectEvent(e,g){
+    setLevel({id:e.name,name:e.name,p:e.price,why:fullUtc(e.ms??(e.m+1)*g.span-1)+' UTC · '+e.why},true);render();
+  }
+  function pick(pt){
+    const hit=state.hits.find(h=>pt.x>=h.x&&pt.x<=h.x+h.w&&pt.y>=h.y&&pt.y<=h.y+h.h);
+    if(!hit)return false;
+    if(hit.event)selectEvent(hit.event,fp.g);
+    else{setLevel(hit.level);render()}
+    return true;
+  }
+  $('holdLevel').onclick=()=>{if(state?.selected){setLevel(state.selected,!state.fixed);render()}};
+  $('levelList').onchange=e=>{if(state){setLevel(state.options[+e.target.value]);render()}};
+  $('levelEntry').onsubmit=e=>{
+    e.preventDefault();if(!state)return;
+    const p=+$('customPrice').value;
+    if(!state.custom.includes(p))state.custom.push(p);
+    setLevel({id:'自訂',name:'自訂價位',p,why:'本次看盤手動加入的價位'});render();
+  };
+  $('dropCustom').onclick=()=>{state.custom=[];if(state.selected?.id==='自訂')setLevel(null);render()};
+  for(const key in settings)$(key).onchange=e=>{
+    if(!state)return;
+    const el=e.target;
+    if(el.validity.valid&&+el.value>0)state.config[key]=+el.value;
+    el.value=state.config[key];render();
+  };
+  $('scanReset').onclick=()=>{
+    if(!state)return;
+    for(const k in settings)$(k).value=state.config[k]=settings[k];
+    render();
+  };
+  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,get result(){return state?.cache}};
+})();
+
 // BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
 function liquidationPrint(a,symbol='BTCUSDT'){
   const o=a?.o;
@@ -5906,7 +6484,7 @@ const futuresDesk=(()=>{
     frame=requestAnimationFrame(()=>{if(desk&&stocked){fit();paintFootprint();heat()}});
   });
   function close(){
-    observer.disconnect();
+    recognition.close();observer.disconnect();
     if(desk){
       $('coreControls').insertBefore($('priceGroup').parentNode,$('toggleVp'));
       $('coreControls').insertBefore($('fpStyle'),$('zoomPair'));
@@ -5918,20 +6496,21 @@ const futuresDesk=(()=>{
     for(const id of ['derivBar','liquidity','derivChart','derivDetail','liqLog'])$(id).hidden=true;
   }
   function open(book){
-    desk={book,oi:new Map(),rates:[],liq:[],frames:[],trades:[],sum:0,seen:new Set(),split:true};
-    document.body.classList.add('perpDesk','splitDesk');
+    desk={book,oi:new Map(),rates:[],liq:[],frames:[],trades:[],sum:0,seen:new Set(),split:false};
+    document.body.classList.add('perpDesk');
     for(const id of ['derivBar','liquidity','derivChart'])$(id).hidden=false;
-    $('mapToggle').setAttribute('aria-pressed',true);
+    recognition.open(desk);$('liquidity').hidden=true;
+    $('mapToggle').setAttribute('aria-pressed',false);
     $('liquidTab').setAttribute('aria-expanded',false);
     $('corePrefs').prepend($('priceGroup').parentNode,$('fpStyle'));
     $('chartType').setAttribute('role','button');$('chartType').tabIndex=0;
     $('chartType').title='切換 K 線與 Footprint';
-    for(const id of ['layout','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity'])observer.observe($(id));
+    for(const id of ['layout','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry'])observer.observe($(id));
     select('oi');resume();
   }
   function pause(){
     if(!desk)return;
-    active?.abort();active=null;desk.depth=null;desk.listening=false;
+    active?.abort();active=null;desk.depth=null;desk.listening=false;recognition.stopped();
     put('mapState','已停止');ticker();
   }
   function resume(){
@@ -5991,7 +6570,7 @@ const futuresDesk=(()=>{
         oldest=first;later(backfill,650);
       }catch{if(valid()&&!backfilled)later(backfill,90000)}
     }
-    backfill();
+    backfill();recognition.minutes(d,sig);
     later(()=>repeat(()=>loadOI(0,12),60000),60000);
     repeat(async()=>{
       const a=await recentApi('openInterest?symbol=BTCUSDT',sig);
@@ -6040,7 +6619,7 @@ const futuresDesk=(()=>{
         pending=[];d.depth=b;
       }).catch(()=>{if(valid()&&generation===token)fail()});
     },()=>{generation++;pending=[];loading=false;d.depth=null},8000);
-    repeat(()=>{ticker();heat()},500);
+    repeat(()=>{ticker();heat();recognition.update(d)},500);
   }
   function sample(d,b,ms){
     const mid=(b.bbo.A+b.bbo.B)/2,lo=Math.floor(mid)-125,levels=new Float32Array(251);
@@ -6099,7 +6678,7 @@ const futuresDesk=(()=>{
     c.fillRect(-5,-5,10,10);c.strokeStyle='#ffeab3';c.strokeRect(-5,-5,10,10);c.restore();
   }
   function mark(c,g){
-    if(!desk)return;
+    if(!desk||!desk.split&&!recognition.enabled('liqs'))return;
     for(const t of desk.liq){
       if(t.ms<g.bounds[0]||t.ms>desk.book.time||t.ms>=g.bounds[1])continue;
       diamond(c,g.x(Math.floor(t.ms/g.span)+.5),g.y(t.price),t);
@@ -6171,7 +6750,7 @@ const futuresDesk=(()=>{
     }
     c.restore();
     label(bars?'+'+fmtBTC(max):fmtBTC(hi),g.edge+6,31);
-    label(bars?'−'+fmtBTC(max):fmtBTC(lo),g.edge+6,bars?h-13:h-46);
+    label(bars?'−'+fmtBTC(max):fmtBTC(lo),g.edge+6,bars?h-13:Math.max(49,h-46));
   }
   const palette=Array.from({length:256},(_,i)=>{
     const colors=[[14,21,36],[18,36,57],[10,73,106],[1,135,189],[32,211,247],[255,233,99],[255,120,20],[232,23,30]];
@@ -6280,6 +6859,7 @@ const futuresDesk=(()=>{
     if(!desk)return;
     desk.split=!desk.split;
     document.body.classList.toggle('splitDesk',desk.split);
+    recognition.mode(!desk.split);
     $('mapToggle').setAttribute('aria-pressed',desk.split);$('liquidity').hidden=!desk.split;
     draw();heat();
   };
@@ -6288,7 +6868,7 @@ const futuresDesk=(()=>{
   };
   $('chartType').onclick=()=>{
     if(!desk||!fp.g)return;
-    fp.width=fp.g.compact?151:10;fp.centre=fp.step=null;fp.mouse=null;draw();
+    fp.width=fp.g.compact?151:desk.split?10:null;fp.centre=fp.step=null;fp.mouse=null;draw();
   };
   let pendingHeat;
   $('liqMap').onpointermove=e=>{
