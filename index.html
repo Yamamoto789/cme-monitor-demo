@@ -2,7 +2,7 @@
 <html lang="zh-Hant" class="hosted">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://demo.dxfeed.com wss://data-stream.binance.vision https://data-api.binance.vision https://api.binance.com/api/v3/ https://data.binance.vision/data/spot/daily/trades/ https://data.binance.vision/data/spot/monthly/trades/BTCUSDT/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://demo.dxfeed.com wss://data-stream.binance.vision https://data-api.binance.vision https://api.binance.com/api/v3/ https://data.binance.vision/data/spot/daily/trades/">
 <title>CME Monitor · Order Flow</title>
 <style>
 :root{color-scheme:dark;--bg:#090e16;--panel:#101824;--edge:#233142;--muted:#94a9bf;--g:#43dfbf;--r:#ff8296;--gold:#ffca76;--blue:#93bfff;--mono:"SFMono-Regular",Menlo,Consolas,monospace}
@@ -52,6 +52,9 @@ label select{margin-left:4px;padding:4px}#status{color:var(--muted)}
 .duo{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}.duo section{min-width:0}
 #fpwrap{max-height:520px}
 #lag{font:12px var(--mono)}
+body:not(.monthMode) #monthNav{display:none}
+#monthNav{font-size:12px;color:var(--muted);padding:6px 10px;margin-top:5px}
+#monthDates{color:var(--ink)}#monthMore{margin-left:auto;padding:3px 9px}
 .monthPending :is(#offline,#pageNav,#dayNav,#spotNav,#dxPanel),.monthMode #coreToggle{display:none!important}
 #monthRetry{margin:12px auto;display:block}
 #pending{padding:28px;text-align:center;border:1px solid var(--edge);margin-top:10px}
@@ -300,12 +303,13 @@ nav{padding-block:5px}
 .hosted #mboSwitch label{font-size:13px}
 .hosted #coreBar {gap:6px}
 .hosted #fpPanel #plotRow{height:calc(100vh - 387px)}
+.hosted .monthMode #fpPanel #plotRow{height:calc(100vh - 426px)}
 @media(max-width:1100px){.hosted #coreBar :is(select,button){padding:5px;font-size:13px}}
 </style>
 <main>
 <header>
 <div class="logo"><i><b></b><b></b><b></b></i><h1>CME Monitor</h1><span class="tag" id="mode">歷史回放</span><span id="coreLast" class="coreOnly"></span></div>
-<div class="row"><small id="saveState" role="status">本機工作區</small><select id="source" aria-label="資料來源"><option value="month">BTCUSDT · 2017-11 逐筆回放</option><optgroup label="dxFeed · 直接連線測試">
+<div class="row"><small id="saveState" role="status">本機工作區</small><select id="source" aria-label="資料來源"><option value="month">BTCUSDT · 最近 30 日</option><optgroup label="dxFeed · 直接連線測試">
 <option value="dx:es">ES · dxFeed</option><option value="dx:nq">NQ · dxFeed</option><option value="dx:gc">GC · dxFeed</option>
 <option value="dx:spy">SPY · dxFeed 延遲逐筆</option><option value="dx:aapl">AAPL · dxFeed 延遲逐筆</option></optgroup><option value="btc">BTCUSDT　·　Binance 現貨即時</option><option value="saved" id="savedSource" disabled hidden>本機回放</option></select><button id="openContract" title="載入 ES、NQ 或 GC 的同一合約多日 Databento CSV / CSV.GZ">匯入 MBO</button><input type="file" id="contractInput" multiple accept=".csv,.gz" hidden><button id="onlineToggle" aria-expanded="false" aria-controls="onlinePanel">歷史逐筆</button><button class="onlyCME" id="mboGo">逐單分析</button><button id="behaviorGo" aria-controls="behaviorPanel">事件回測</button><button id="archiveToggle" aria-expanded="false">行情庫</button><button id="helpBtn">讀圖說明</button><button id="coreToggle">更多工具</button></div>
 </header>
@@ -345,14 +349,15 @@ nav{padding-block:5px}
 <section class="cards" id="cards"></section>
 <nav id="offline"><button id="play">▶ 播放</button><button id="back">−1 分</button><button id="next">+1 分</button>
 <select id="speed" aria-label="回放速度"><option>1×</option><option>5×</option><option selected>20×</option><option>60×</option><option>120×</option><option>3600×</option><option>86400×</option></select>
-<input type="range" min="0" step="1" id="pos" aria-label="回放時間"><span id="time"></span><button class="onlyCME" id="busy">成交高峰</button><button class="onlyCME" id="example">範例</button><small id="contractDate" class="onlyCME">2017-11 UTC</small></nav>
+<input type="range" min="0" step="1" id="pos" aria-label="回放時間"><span id="time"></span><button class="onlyCME" id="busy">成交高峰</button><button class="onlyCME" id="example">範例</button><small id="contractDate" class="onlyCME">最近 30 日 UTC</small></nav>
+<nav id="monthNav"><b id="monthDates"></b><span id="monthState" role="status"></span><button id="monthMore" hidden>載入可視逐筆</button></nav>
 <nav id="dayNav" hidden><b id="daySummary"></b><button id="dayFirst">日初</button>
 <input id="daySeek" type="range" min="0" max="86399999" step="1" aria-label="整日定位 UTC">
 <button id="dayLast">日末</button><input id="dayTime" type="time" step="1" aria-label="跳至 UTC 時間">
 <select id="daySelect" aria-label="整日分段"></select></nav>
 <nav id="pageNav" hidden><button hidden id="onlineEarlier">← 載入更早</button><button hidden id="onlineLater">下一時段 →</button><button id="prevPage">上一段</button><span id="pageState" class="num"></span><button id="nextPage">下一段</button><small id="snapshotState"></small><button id="exitArchive">返回 ES</button></nav>
 <nav class="onlySpot" id="spotNav"><span id="feed"></span><span id="lag"></span><small>現貨 · 足跡與深度按 1 USDT 分組 · 數量為 mBTC</small><button id="reconnect">重新連線</button><button id="disconnect">停止接收</button></nav>
-<div id="pending" role="status" hidden></div><button id="monthRetry" hidden>重新載入 Binance 月檔</button>
+<div id="pending" role="status" hidden></div><button id="monthRetry" hidden>重試最近 30 日</button>
 <div class="layout" id="layout">
 <div class="left">
 <section>
@@ -546,7 +551,7 @@ nav{padding-block:5px}
 <footer id="status"></footer></main>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
-<p><strong>Binance 月檔</strong>　2017 年 11 月 BTCUSDT 現貨逐筆。直接向 Binance 下載約 10 MiB，核對 SHA-256、成交序號與時間。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
+<p><strong>Binance 最近 30 日</strong>　依 Binance 的 UTC 時間及已公布的 BTCUSDT 逐筆日檔決定範圍。先載入官方 K 線與主動買賣量，逐筆檔核對完成後再展開足跡、VRVP 與 CVD 高低點。超過兩天請按「載入可視逐筆」，整月可能超過 1 GB。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
 <p><strong>核心看盤</strong>　用滾輪或 −／＋ 縮放，縮小顯示 K 線，放大恢復 Footprint。核心看盤的「每格」選自動時，15m 及以上會按可見價格範圍合併足跡價位。日線按 UTC 零點切分，星號代表未完結或起始資料不完整。拖曳平移，VRVP 按可視 K 線成交重算，CVD 從已載入資料起點累積。右欄可獨立切換冰山、停損群和掃單。點事件定位足跡，點「回放至事件」才改變回放時間。標記數字是口數，＋表示同一根還有其他事件。藍色冰山取被動方向，橙色停損群與紫色掃單取主動方向。無逐單資料時僅顯示成交分析。</p>
 <p><strong>完整交易日</strong>　先選商品和 UTC 日期，再按「載入整日」。已發布的 Binance 日檔會先核對 SHA-256。可拖動整日滑桿、指定時間或選段，成交量與 CVD 自當日開始累積，其餘指標按段計算。「ETH 範例日」載入 2025-09-01。選每月 1 日可下載 Tardis 免費深度，按「加入 25 檔深度」選同一日同商品的 book_snapshot_25 CSV.GZ。每秒取首張可用快照，DOM 顯示原價，熱圖按 1 USDT 合併可見量。沒有逐委託 ID。</p>
 <p><strong>看盤工作區</strong>　H 開關與足跡同時間的熱圖，F 全螢幕，空白鍵播放／暫停。Tick 聚合影響足跡、失衡與側邊分佈，DOM 和熱圖保留原解析度。右側成交帶和 DOM 可以獨立捲動。A、B、C 模板按商品分開。提示顯示最近 1 秒的速度、最大單筆和最大掛量淨變動。</p>
@@ -566,7 +571,7 @@ nav{padding-block:5px}
 <p><strong>堆疊失衡區</strong>　完整 K 線收盤後，由連續失衡價位向右延伸。後續第一根在區內有成交的 K 線即為回測，含上下緣。跳空跨過不算。只看未回測會隱藏已回測區。方向套用於三項指標，勾選框控制主圖標記，明細仍可查詢。</p>
 <p><strong>側邊 VP</strong>　預設按可視 K 線計算，包含兩端部分露出的 K 線。藍色為 70% 價值區，金色為 POC，VAH 和 VAL 是區間上下界。滑過側欄可查價位量與 Delta，點擊定位 DOM。選「固定區間」後在主圖左右拖曳，起訖兩根都會計入；方向不限。紫色區持續綁定原時間，按「回到可視區間」解除。</p>
 <p><strong>CVD 副圖</strong>　從取樣起點逐筆累積主動買減主動賣，平移時保留先前累積值。副圖與足跡共用時間軸。滑動查看該根 CVD 開高低收，滾輪縮放時間，拖動同步平移。</p>
-<p><strong>繪圖</strong>　選水平線後點價位，或選矩形拖曳兩個角。畫完回到游標，可拖線或框邊移動、拖矩形角點調整。點邊後按刪除或 Delete，Esc 取消操作。復原可撤銷最近的標記變更。本機瀏覽器可用儲存空間時會自動保存設定和圖形。不同商品獨立，重新開啟會向 Binance 讀取公開月檔。</p>
+<p><strong>繪圖</strong>　選水平線後點價位，或選矩形拖曳兩個角。畫完回到游標，可拖線或框邊移動、拖矩形角點調整。點邊後按刪除或 Delete，Esc 取消操作。復原可撤銷最近的標記變更。本機瀏覽器可用儲存空間時會自動保存設定和圖形。不同商品獨立，重新開啟會向 Binance 讀取最近 30 日行情。</p>
 <p><strong>操作</strong>　圖上滾輪縮放時間，右軸滾輪或上下拖曳縮放價格。拖曳圖面平移，雙擊重設。下方時間軸可左右拖曳縮放。點價位固定 DOM，回放時 Shift 點擊跳至該根結束，最晚只到當前時間。回看時 DOM 仍為目前時刻。切換到其他圖表可查看下方足跡表。</p>
 
 
@@ -1586,7 +1591,7 @@ if(typeof module!=='undefined')module.exports=SpotBook;
 
 const events=[];
 // Use millisecond offsets from the earliest UTC midnight. Never splice contract months.
-const builtIn={symbol:'BTCUSDT',date:'2017-11',tick:.25,events,defaultMs:3970000};
+const builtIn={symbol:'BTCUSDT',date:'最近 30 日',tick:.25,events,defaultMs:3970000};
 let contract=builtIn;
 const contractFiles=new Map([['cme',builtIn]]);
 async function parseContract(file,limit){
@@ -1948,7 +1953,7 @@ function paintFootprint(){
   c.setTransform(d,0,0,d,0,0);
   const g=fp.g=fpLayout(w,h);
   const {bottom,edge,span,width,now,x,y,step,visible,from,to,compact}=g;
-  const displayType=compact?'K 線':'Footprint';
+  const displayType=compact||r.month&&(!visible.length||visible.every(b=>b.pending))?'K 線':'Footprint';
   if($('chartType').textContent!==displayType)$('chartType').textContent=displayType;
   fpCanvas.setAttribute('aria-label',displayType+' 主圖 · 加減鍵縮放，方向鍵平移，Home 回到最新');
   const [sell,buy,sellBg,buyBg]=fpPalettes[$('fpColors').selectedIndex];
@@ -1957,7 +1962,7 @@ function paintFootprint(){
   const candles=$('fpOHLC').checked,imb=$('fpImb').checked;
   const profileOn=$('fpVolume').checked,pocOn=$('fpPOC').checked;
   const hit=fp.mouse&&fp.mouse.x>=Math.max(0,x(from))&&fp.mouse.x<edge&&fp.mouse.y>=0&&fp.mouse.y<bottom?g.at(fp.mouse):null;
-  const trade=r.trades.at(-1),last=compact?(trade?.exact??trade?.price):trade?.price;
+  const trade=r.trades.at(-1),last=r.month?r.lastPrice:compact?(trade?.exact??trade?.price):trade?.price;
   function rect(a,b,l,h,color){
     c.fillStyle=color;c.fillRect(a,b,l,h);
   }
@@ -2013,7 +2018,7 @@ function paintFootprint(){
   if(last!=null&&to===now)dash(0,y(last),edge,y(last),'#8bbafa88');
   if(picked!=null)rect(0,y(picked)-step/2,edge,step,'#ffcc7814');
   for(const b of visible){
-    if(compact){
+    if(compact||b.pending){
       const k=b.raw||b,mid=x(b.m+.5),body=Math.min(34,Math.max(2,width*.65));
       const color=tint(k.close-k.open),o=y(k.open),close=y(k.close);
       rect(mid-.65,y(k.high),1.3,Math.max(1,y(k.low)-y(k.high)),color);
@@ -2070,7 +2075,7 @@ function paintFootprint(){
     if(onlineActive()||dayActive())paintL2(c,g);
     paintBehaviors(c,g);
   }else $('studyHover').textContent='滾輪縮放時間 · 拖曳平移 · 右軸縮放價格 · 雙擊重設';
-  if(!visible.length)text(now===to?'等待成交':'這段時間沒有成交',(edge+Math.max(0,x(from)))/2,bottom/2,sub,12);
+  if(!visible.length)text(r.month&&r.missing?.length?'尚未取得這段逐筆成交':now===to?'等待成交':'這段時間沒有成交',(edge+Math.max(0,x(from)))/2,bottom/2,sub,12);
   if(!coreMode())paintMarks(c,g,text);
   if(layers.hover?.m!=null){
     const cx=x(layers.hover.peerMs!=null?layers.hover.peerMs/span:layers.hover.m+.5);
@@ -2107,7 +2112,7 @@ function paintFootprint(){
   const exact=n=>live?String(n/100000):qty(n);
   const info=[barTime((hovered??target?.m??now)*span,span,true)+' UTC'];
   if(target)for(const [k,key] of [['O','open'],['H','high'],['L','low'],['C','close']])info.push(k+' <b>'+fmt((target.raw??target)[key])+'</b>');
-  if(hit&&!compact){
+  if(hit&&!compact&&!target?.pending){
     info.push('@ <b>'+fmt(hit.p)+'</b>');
     if(row)info.push('<b style="color:'+sell+'">'+exact(row.sell)+'</b> × <b style="color:'+buy+'">'+exact(row.buy)+'</b>',
       'Δ <b>'+(row.buy>row.sell?'+':'')+exact(row.buy-row.sell)+'</b>','Vol <b>'+exact(vol(row))+'</b>');
@@ -2428,7 +2433,7 @@ function bindLayers(){
     cancelLayerGesture();chooseTool('pan');
   }
   const span=+$('span').value;
-  const key=[r.trades.length,span,fp.history?.grid].join('/');
+  const key=[r.trades.length,span,fp.history?.grid,r.month?r.time:0,r.revision].join('/');
   if(key!==layers.seriesKey){
     layers.series=fp.history?.series??cvdSeries(r.trades,span);
     if(!fp.history&&r.previousCvd)for(const b of layers.series.values()){
@@ -2610,6 +2615,16 @@ function layerCanvas(el){
 function drawSideProfile(g,hit){
   const range=coreMode()?null:layerRange(),lo=range?.t1??g.from*g.span,hi=range?.t2??(g.to+1)*g.span;
   // The end is exclusive. Millisecond boundaries keep a fixed range unchanged across periods.
+  if(r.month&&(g.visible.some(b=>b.pending)||!g.visible.length||r.waiting&&g.to===g.now||g.span<QUARTER&&r.missing.length)){
+    layers.dist=null;
+    $('studyHover').textContent='VRVP 需完整可視區逐筆 · CVD 依已收完的官方 K 線淨量顯示';
+    if(!vpCanvas.hidden){
+      const {w,h,label}=layerCanvas(vpCanvas);
+      label('VRVP · 待逐筆',w/2,h/2,'#91a7c2','center',11,w-6);
+      vpCanvas.setAttribute('aria-label','待逐筆，尚無完整成交分佈');
+    }
+    return;
+  }
   const area=coreMode()?+$('vaPct').value/100:.7;
   if(!layers.dist||layers.lo!==lo||layers.hi!==hi||layers.grid!==g.grid||layers.area!==area){
     layers.grid=g.grid;layers.area=area;
@@ -2686,7 +2701,7 @@ function drawCvd(g,hit,buy,sell){
     if(m===at){c.fillStyle='#aacfff12';c.fillRect(g.x(m),0,g.width,h)}
   }
   if(high>0&&low<0){c.fillStyle='#68809c';c.fillRect(0,y(0),g.edge,1)}
-  if(coreMode()&&$('cvdStyle').value==='line'){
+  if(coreMode()&&($('cvdStyle').value==='line'||bars.some(b=>b.pending))){
     let prev=null;
     for(const b of bars){
       const x=g.x(b.m+.5),cy=y(b.close);
@@ -2714,7 +2729,7 @@ function drawCvd(g,hit,buy,sell){
   label(bar?studyDelta(bar.close):'—',middle,34,'#f0f6ff','center',14,w-g.edge-6);
   if(bar){
     for(const [i,k] of ['open','high','low'].entries()){
-      label(k[0].toUpperCase()+' '+studyDelta(bar[k]),middle,55+16*i,'#9fb5d0','center',11,w-g.edge-7);
+      label(k[0].toUpperCase()+' '+(bar.pending&&k!=='open'?'—':studyDelta(bar[k])),middle,55+16*i,'#9fb5d0','center',11,w-g.edge-7);
     }
     label(barTime(bar.m*g.span,g.span,true),middle,h-13,'#93bfff','center',narrow?10:11);
   }
@@ -3070,7 +3085,7 @@ function queueDeskSave(){
 function validTime(t){return Number.isSafeInteger(t)&&t>=0&&t<8640000000000000}
 function validPair(b){return b&&validTime(b.t1)&&validTime(b.t2)&&b.t2>b.t1}
 function loadDesk(){
-  workspace.key='cme-monitor.desk.v1.'+(r.dxSymbol?'dx.'+r.dxSymbol:r.month?'month.BTCUSDT':archived?'archive.'+coin():live?coin():contract===builtIn?contract.symbol:contract.key);
+  workspace.key='cme-monitor.desk.v1.'+(r.dxSymbol?'dx.'+r.dxSymbol:r.month?'recent.BTCUSDT':archived?'archive.'+coin():live?coin():contract===builtIn?contract.symbol:contract.key);
   let data={};
   try{
     data=JSON.parse(localStorage.getItem(workspace.key)||'{}')||{};
@@ -3365,7 +3380,7 @@ function archiveStep(ms){
 }
 function archiveClock(){
   if(dayActive())dayClock();
-  if(r.month){$('time').textContent=fullUtc(r.time)+' UTC · '+num(r.trades.length)+' / '+num(r.tradeCount)+' 筆';$('pos').value=r.time;return}
+  if(r.month){$('time').textContent=fullUtc(r.time)+' UTC'+(r.waiting?' · 等待逐筆':' · '+num(r.pos)+' 筆');$('pos').value=r.time;return}
   $('pos').value=r.time;
   $('time').textContent=fullUtc(r.time)+' UTC';
   $('snapshotState').textContent=onlineActive()||dayActive()&&!archive.day.depth?'原始逐筆 · 無深度':r.hasDepth?(r.l2?'L2 更新 · ':'取樣深度 · ')+(r.time-r.frameTime)+' ms':'只有成交 · 此刻無有效深度';
@@ -3683,7 +3698,7 @@ window.addEventListener('pagehide',()=>online.controller?.abort());
 // Integrity of the file itself (SHA-256) is the caller's job.
 const DAY_TAPE_LIMITS={maxTrades:20000000,chunk:65536,pageTrades:30000,pageMax:60000,pageMs:900000,sliceMs:40};
 
-async function readDayTape(file,symbol,dayMs,signal,onProgress,month=null){
+async function readDayTape(file,symbol,dayMs,signal,onProgress){
   const {maxTrades,chunk:size,pageTrades,pageMax,pageMs,sliceMs}=DAY_TAPE_LIMITS;
   const fail=message=>Object.assign(Error(message),{dayTape:true});
   const aborted=()=>new DOMException('已取消讀取整日成交','AbortError');
@@ -3693,9 +3708,8 @@ async function readDayTape(file,symbol,dayMs,signal,onProgress,month=null){
     check();
     if(symbol!=='BTCUSDT'&&symbol!=='ETHUSDT')throw fail('僅支援 BTCUSDT 或 ETHUSDT');
     if(!Number.isSafeInteger(dayMs)||dayMs<0||dayMs>=8640000000000000||dayMs%86400000)throw fail('日期必須是 UTC 零時');
-    const end=month?month.end+1:dayMs+86400000;
-    if(month&&(dayMs!==month.start||symbol!==month.symbol||end-dayMs>31*86400000))throw fail('月份或商品錯誤');
-    const base=symbol+'-trades-'+new Date(dayMs).toISOString().slice(0,month?7:10);
+    const end=dayMs+86400000;
+    const base=symbol+'-trades-'+new Date(dayMs).toISOString().slice(0,10);
     if(file?.name!==base+'.csv'&&file?.name!==base+'.zip')throw fail('檔名必須是原始的 '+base+'.zip 或 .csv');
 
     // Ids are verified consecutive, so they are derived from the row index instead of stored.
@@ -3724,7 +3738,6 @@ async function readDayTape(file,symbol,dayMs,signal,onProgress,month=null){
       if(!count)firstId=id;
       else if(id!==firstId+count)throw bad('交易 id 不連續');
       if(ms<lastMs)throw bad('成交時間倒退');
-      if(month&&count>=month.count)throw bad('月檔超過預期筆數');
       if(count>=maxTrades)throw fail('成交超過 '+maxTrades+' 筆上限');
       const i=count%size;
       if(!i)chunks.push(chunk={ms:new Uint32Array(size),price:new Float64Array(size),qty:new Float64Array(size),maker:new Uint8Array(size)});
@@ -3796,7 +3809,6 @@ async function readDayTape(file,symbol,dayMs,signal,onProgress,month=null){
           return rows;
         }};
     }
-    if(month)return makePage(0,count,0,0).trades();
     const pages=[],minutesL2=[];
     let priorVolume=0,priorCvd=0;
     for(const {from,to} of ranges){
@@ -5125,10 +5137,9 @@ function dayControls(){
   if(!$('dayDate').value)$('dayDate').value=dateUtc(last-DAY);
   dayLink();
 }
-async function fetchTradeFile(symbol,dayMs,signal,progress=onlineNote,pinnedHash=null){
-  const period=pinnedHash?'monthly':'daily';
-  const name=symbol+'-trades-'+dateUtc(dayMs).slice(0,pinnedHash?7:10)+'.zip';
-  const url='https://data.binance.vision/data/spot/'+period+'/trades/'+symbol+'/'+name;
+async function fetchTradeFile(symbol,dayMs,signal,progress=onlineNote){
+  const name=symbol+'-trades-'+dateUtc(dayMs)+'.zip';
+  const url='https://data.binance.vision/data/spot/daily/trades/'+symbol+'/'+name;
   async function get(suffix){
     const res=await fetch(url+suffix,{credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(180000)])});
     if(!res.ok)throw Error('Binance 檔案 HTTP '+res.status+'，請選擇已公布的 UTC 日期或開啟本機日檔');
@@ -5136,7 +5147,6 @@ async function fetchTradeFile(symbol,dayMs,signal,progress=onlineNote,pinnedHash
   }
   const digest=(await (await get('.CHECKSUM')).text()).trim().split(/\s+/)[0];
   if(!/^[0-9a-f]{64}$/.test(digest))throw Error('官方校驗碼格式錯誤');
-  if(pinnedHash&&digest!==pinnedHash)throw Error('官方月檔版本已變更，請重新核對');
   const res=await get(''),size=Number(res.headers.get('content-length')),limit=256*1024*1024;
   const parts=[],reader=res.body.getReader();
   let bytes=0;
@@ -5282,74 +5292,266 @@ $('dayFirst').onclick=()=>showPage(0);
 $('dayLast').onclick=()=>showPage(archive.pages.length-1,false,true);
 dayControls();
 
-// This public Binance spot file is small enough to replay every trade in a browser.
-// Only its identifier and checksum ship with the page. No exchange data is embedded.
-const btcMonth={
-  symbol:'BTCUSDT',start:Date.UTC(2017,10,1),end:Date.UTC(2017,11,1)-1,
-  sha256:'c66a79cbf104ec0ad1505ccfdec58a50f01c575b9103088d0e2575a28a72d646',
-  count:577424,firstId:601314
-};
+// Rolling 30 completed UTC days. Binance klines supply real OHLC and taker
+// totals. Price-level rows and intra-bar CVD extremes require the trade files.
+const QUARTER=900000;
 let monthRequest=null;
+const utcDay=ms=>Math.floor(ms/DAY)*DAY;
+
+async function recentApi(path,signal){
+  const res=await fetch('https://data-api.binance.vision/api/v3/'+path,{
+    signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),cache:'no-store',credentials:'omit'});
+  if(!res.ok)throw Error('Binance API HTTP '+res.status);
+  return res.json();
+}
+async function recentEnd(signal){
+  const {serverTime}=await recentApi('time',signal);
+  if(!Number.isSafeInteger(serverTime)||serverTime<DAY*30)throw Error('無法取得交易所時間');
+  const yesterday=utcDay(serverTime)-DAY;
+  for(let day=yesterday;day>=yesterday-6*DAY;day-=DAY){
+    const url='https://data.binance.vision/data/spot/daily/trades/BTCUSDT/BTCUSDT-trades-'+dateUtc(day)+'.zip.CHECKSUM';
+    const res=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
+    if(res.status===404)continue;
+    if(!res.ok||!/^[a-f0-9]{64}\s/.test(await res.text()))throw Error('無法確認最新逐筆日檔 · HTTP '+res.status);
+    return day+DAY;
+  }
+  throw Error('最近一週沒有可驗證的日檔');
+}
+async function recentQuarters(start,end,signal){
+  const rows=new Map();
+  let cvd=0,volume=0,count=0;
+  for(let from=start;from<end;){
+    const stop=Math.min(end,from+1000*QUARTER);
+    const page=await recentApi('klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime='+from+'&endTime='+(stop-1),signal);
+    if(!Array.isArray(page)||page.length!==(stop-from)/QUARTER)throw Error('15m 資料不完整');
+    for(const row of page){
+      const [ms,open,high,low,close,v,until,,n,buy]=row.map(Number);
+      const qty=Math.round(v*1e8),takerBuy=Math.round(buy*1e8),delta=2*takerBuy-qty;
+      if(ms!==from||until!==ms+QUARTER-1||![open,high,low,close].every(x=>Number.isFinite(x)&&x>0)||
+        low>Math.min(open,close)||high<Math.max(open,close)||!Number.isSafeInteger(qty)||qty<0||
+        !Number.isSafeInteger(takerBuy)||takerBuy<0||takerBuy>qty||!Number.isSafeInteger(n)||n<0)throw Error('15m 資料欄位或順序不符');
+      rows.set(ms,{ms,open,high,low,close,volume:qty,delta,count:n,priorCvd:cvd,priorVolume:volume,priorCount:count});
+      cvd+=delta;volume+=qty;count+=n;from+=QUARTER;
+    }
+  }
+  return rows;
+}
+
+function stopMonth(){
+  monthRequest?.abort();monthRequest=null;
+  if(typeof r!=='undefined'&&r.month){
+    clearTimeout(r.timer);r.controller?.abort();r.bulk=false;
+  }
+}
 async function loadMonth(){
   const ctrl=monthRequest=new AbortController(),signal=ctrl.signal;
-  const {symbol,start,end,count,firstId,sha256}=btcMonth;
-  const loading=message=>{if(!signal.aborted)display(false,'Binance · BTCUSDT · 2017-11 UTC　'+message)};
-  $('mode').textContent='載入真實逐筆';
+  $('mode').textContent='載入最近 30 日';
   $('coreLast').textContent='';
-  $('monthRetry').hidden=true;
   document.body.classList.add('monthPending');
-  loading('連線至 Binance…');
+  display(false,'BTCUSDT · 確認 Binance 最新完整交易日…');
   try{
-    const file=await fetchTradeFile(symbol,start,signal,loading,sha256);
-    const rows=await readDayTape(file,symbol,start,signal,n=>loading('核對成交順序 · '+num(n)+' 筆'),btcMonth);
+    const stop=await recentEnd(signal),start=stop-30*DAY;
+    const quarters=await recentQuarters(start,stop,signal);
     signal.throwIfAborted();
-    if(rows.length!==count||rows[0].id!==firstId)throw Error('成交筆數或起始 ID 不符');
-    const book=new HistoryBook([{start,end,trades:rows}]);
-    book.month=true;
-    book.seek(end);
+    const book=new HistoryBook([{start,end:stop-1,trades:[]}]);
+    Object.assign(book,{month:true,quarters,tapes:new Map(),complete:new Set(),revision:0,
+      tradeCount:[...quarters.values()].reduce((n,q)=>n+q.count,0),seek:seekMonth});
+    book.seek(book.end);
     monthRequest=null;
-    Object.assign(archive,{symbol,pages:[],index:-1,switching:false});
+    Object.assign(archive,{symbol:'BTCUSDT',pages:[],index:-1,switching:false});
     connect(book);
   }catch(error){
     if(signal.aborted)return;
     monthRequest=null;
     $('mode').textContent='未載入';
-    loading('無法讀取月檔 · '+error.message+'。可重試或選「歷史逐筆」載入其他日期。');
+    display(false,'無法讀取最近 30 日 · '+error.message+'。可重試或選「歷史逐筆」載入其他日期。');
     $('monthRetry').hidden=false;
   }
 }
 $('monthRetry').onclick=()=>connect();
 
-// Calculate only visible bars for short periods. Their starting CVD includes
-// the entire preceding tape. Never use a trade beyond the replay cursor.
+function tradeIndex(series,ms){
+  let lo=0,hi=series.count;
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(series.msAt(mid)<ms)lo=mid+1;else hi=mid;
+  }
+  return lo;
+}
+// Recompute at most the unfinished quarter. Earlier totals are from completed bars.
+function seekMonth(ms){
+  this.time=Math.max(this.start,Math.min(this.end,Math.floor(ms)));
+  const t=Math.floor(this.time/QUARTER)*QUARTER,q=this.quarters.get(t);
+  this.partial=null;
+  let part=q;
+  if(this.time<t+QUARTER-1){
+    const tape=this.tapes.get(utcDay(t));
+    part=tape?aggregateTicks(tape,t,this.time+1,q.priorCvd):null;
+    this.partial=part;
+  }
+  this.lastPrice=part?.close??this.quarters.get(t-QUARTER)?.close;
+  this.volume=q.priorVolume+(part?.volume||0);
+  this.cvd=q.priorCvd+(part?.delta||0);
+  this.pos=q.priorCount+(part?.count||0);
+  this.waiting=this.time<t+QUARTER-1&&!this.tapes.has(utcDay(t));
+  return this;
+}
+function aggregateTicks(tape,from,to,priorCvd){
+  const lo=tradeIndex(tape,from),hi=tradeIndex(tape,to);
+  if(lo===hi)return null;
+  let open,close,low=Infinity,high=-Infinity,volume=0,cvd=priorCvd,min=cvd,max=cvd;
+  const rows=new Map();
+  for(const {exact,price,side,qty} of tape.rows(to-1,lo,hi)){
+    open??=exact;close=exact;low=Math.min(low,exact);high=Math.max(high,exact);
+    volume+=qty;cvd+=side==='B'?qty:-qty;min=Math.min(min,cvd);max=Math.max(max,cvd);
+    const row=rows.get(price)||{buy:0,sell:0,unknown:0};
+    if(side==='B')row.buy+=qty;else row.sell+=qty;
+    rows.set(price,row);
+  }
+  return {ms:from,open,high,low,close,volume,delta:cvd-priorCvd,count:hi-lo,priorCvd,rows,min,max};
+}
+async function addMonthDay(book,day,signal,progress){
+  const file=await fetchTradeFile('BTCUSDT',day,signal,progress);
+  const {series}=await readDayTape(file,'BTCUSDT',day,signal,n=>progress('已讀 '+num(n)+' 筆'));
+  const verified=[];
+  let sliced=performance.now();
+  for(let ms=day;ms<day+DAY;ms+=QUARTER){
+    signal.throwIfAborted();
+    const q=book.quarters.get(ms),part=aggregateTicks(series,ms,ms+QUARTER,q.priorCvd);
+    if(!part&&!q.count)continue;
+    if(!part||['open','high','low','close','volume','delta','count'].some(k=>part[k]!==q[k]))
+      throw Error('逐筆與官方 15m 不符 · '+stamp(ms));
+    verified.push(part);
+    if(performance.now()-sliced>35){await new Promise(resolve=>setTimeout(resolve));sliced=performance.now()}
+  }
+  signal.throwIfAborted();
+  for(const q of verified)Object.assign(book.quarters.get(q.ms),q);
+  book.complete.add(day);
+  // Keep the compact 15m price ladders but bound the raw trades retained for replay.
+  if(book.tapes.size>=2){
+    const old=[...book.tapes.keys()].find(t=>!book.keep.has(t));
+    if(old!=null)book.tapes.delete(old);
+  }
+  book.tapes.set(day,series);
+  book.revision++;book.chart=null;book.seek(book.time);
+}
+function recentBar(book,m,span,grid){
+  const start=m*span,stop=Math.min(start+span,book.time+1);
+  const parts=[];
+  if(span<QUARTER){
+    const tape=book.tapes.get(utcDay(start));
+    if(!tape)return;
+    const first=Math.floor(start/QUARTER)*QUARTER;
+    const q=book.quarters.get(first);
+    const before=aggregateTicks(tape,first,start,q.priorCvd);
+    const part=aggregateTicks(tape,start,stop,q.priorCvd+(before?.delta||0));
+    if(part)parts.push(part);
+  }else{
+    for(let t=start;t<stop;t+=QUARTER){
+      const q=t+QUARTER<=stop?book.quarters.get(t):book.partial;
+      if(q?.count)parts.push(q);
+    }
+  }
+  if(!parts.length)return;
+  const raw={open:parts[0].open,close:parts.at(-1).close,high:Math.max(...parts.map(p=>p.high)),low:Math.min(...parts.map(p=>p.low))};
+  const level=p=>Math.floor(p/grid)*grid;
+  const b={m,grid,raw,open:level(raw.open),close:level(raw.close),high:level(raw.high),low:level(raw.low),
+    volume:0,delta:0,count:0,rows:new Map(),pending:parts.some(p=>!p.rows)||book.waiting&&stop===book.time+1};
+  const c={m,open:parts[0].priorCvd,pending:b.pending};
+  for(const p of parts){
+    b.volume+=p.volume;b.delta+=p.delta;b.count+=p.count;
+    if(!b.pending)for(const [price,row] of p.rows){
+      const k=level(price),sum=b.rows.get(k)||{buy:0,sell:0,unknown:0};
+      sum.buy+=row.buy;sum.sell+=row.sell;b.rows.set(k,sum);
+    }
+  }
+  c.close=c.open+b.delta;
+  c.low=b.pending?Math.min(c.open,c.close):Math.min(...parts.map(p=>p.min));
+  c.high=b.pending?Math.max(c.open,c.close):Math.max(...parts.map(p=>p.max));
+  return {b,c};
+}
 function monthChart(book,span,grid){
   let cache=book.chart;
-  if(cache?.span!==span||cache.grid!==grid){
+  if(!cache||cache.span!==span||cache.grid!==grid){
     const bars=new Map(),series=new Map();
-    cache=book.chart={start:book.start,span,grid,bars,series,count:0,ensure(from,to){
+    cache=book.chart={start:book.start,span,grid,bars,series,time:book.time,ensure(from,to){
       if(bars.size>4096){bars.clear();series.clear()}
       for(let m=from;m<=to;m++){
         if(bars.has(m))continue;
-        const lo=HistoryBook._count(book._tradeMs,m*span-1);
-        if(lo>=book.trades.length)break;
-        const hi=Math.min(book.trades.length,HistoryBook._count(book._tradeMs,(m+1)*span-1));
-        if(hi===lo)continue;
-        const rows=book.trades.slice(lo,hi);
-        groupBars(rows,span,grid,bars);
-        cvdSeries(rows,span,series,book._cvd[lo]);
+        const pair=recentBar(book,m,span,grid);
+        if(pair){bars.set(m,pair.b);series.set(m,pair.c)}
       }
+      requestVisibleDays(book,from,to,span);
     }};
   }
-  if(cache.count!==book.trades.length){
-    if(book.trades.length<cache.count){cache.bars.clear();cache.series.clear()}
-    else if(cache.count){
-      const m=Math.floor(book.trades[cache.count-1].ms/span);
+  if(cache.time!==book.time){
+    if(book.time<cache.time){cache.bars.clear();cache.series.clear()}
+    else{
+      const m=Math.floor(cache.time/span);
       cache.bars.delete(m);cache.series.delete(m);
     }
-    cache.count=book.trades.length;
+    cache.time=book.time;
   }
   return cache;
 }
+function requestVisibleDays(book,from,to,span){
+  const dates=[];
+  for(let t=utcDay(to*span);t>=utcDay(from*span);t-=DAY)dates.push(t);
+  book.keep=new Set(span<QUARTER?dates:[]);
+  if(book.time%QUARTER!==QUARTER-1)book.keep.add(utcDay(book.time));
+  const missing=dates.filter(t=>span<QUARTER?!book.tapes.has(t):!book.complete.has(t));
+  if(book.waiting){
+    const t=utcDay(book.time),i=missing.indexOf(t);
+    if(i>=0)missing.splice(i,1);
+    missing.unshift(t);
+  }
+  const key=dates.join()+'/'+(span<QUARTER)+'/'+(book.waiting?utcDay(book.time):'');
+  if(key!==book.viewKey){
+    book.viewKey=key;book.bulk=false;book.failure='';book.paused=false;
+    clearTimeout(book.timer);book.timer=null;
+    if(book.controller&&!missing.includes(book.loadingDay))book.controller.abort();
+  }
+  book.missing=missing;
+  const button=$('monthMore'),status=$('monthState');
+  $('monthDates').textContent=dateUtc(book.start)+' – '+dateUtc(book.end)+' UTC';
+  const many=missing.length>2&&!book.bulk;
+  button.hidden=!missing.length;
+  if(!missing.length){
+    status.textContent='可視區逐筆已核對 · 30 日成交 '+num(book.tradeCount)+' 筆';
+    book.bulk=false;return;
+  }
+  if(book.failure||book.paused||many){
+    status.textContent=book.failure||'已載入官方 K 線 · 逐價資料尚缺 '+missing.length+' 日，每日約數十 MB';
+    button.textContent=book.failure?'重試逐筆':'載入可視逐筆';
+    if(!book.waiting||book.failure||book.paused)return;
+  }
+  button.textContent='停止下載';
+  if(book.controller||book.timer)return;
+  status.textContent='準備讀取 '+dateUtc(missing[0])+' 逐筆…';
+  book.timer=setTimeout(async()=>{
+    book.timer=null;
+    if(r!==book||!book.month||!stocked||book.controller||!book.missing.length)return;
+    const day=book.loadingDay=book.missing[0];
+    const ctrl=book.controller=new AbortController();
+    try{
+      await addMonthDay(book,day,ctrl.signal,msg=>{
+        if(!ctrl.signal.aborted&&r===book)status.textContent=dateUtc(day)+' · '+msg;
+      });
+    }catch(e){
+      if(!ctrl.signal.aborted)book.failure=dateUtc(day)+' · '+e.message;
+    }finally{
+      book.controller=null;
+      if(r===book&&stocked){layers.dist=null;draw()}
+    }
+  },220);
+}
+$('monthMore').onclick=()=>{
+  if(!r.month)return;
+  if($('monthMore').textContent==='停止下載'){
+    clearTimeout(r.timer);r.timer=null;r.controller?.abort();r.paused=true;r.bulk=false;
+  }else{r.bulk=true;r.paused=false;r.failure=''}
+  draw();
+};
 
 const priceGroup=()=>Number($('priceGroup').value)||1;
 const groupPrice=p=>Math.floor(p/priceGroup())*priceGroup();
@@ -6139,7 +6341,7 @@ const focusDesk=(()=>{
   $('moreEvents').onclick=()=>{state.limit+=80;renderList()};
   function refresh(){
     const last=r.trades.at(-1);
-    $('coreLast').textContent=(live?coin():(r.dxSymbol||contract.symbol))+'  '+fmt(live?last?.exact??last?.price:last?.price)+(live?' · 無 MBO':'');
+    $('coreLast').textContent=(live?coin():(r.dxSymbol||contract.symbol))+'  '+fmt(r.month?r.lastPrice:live?last?.exact??last?.price:last?.price)+(live?' · 無 MBO':'');
     if(state.events!==r.events){
       Object.assign(state,{events:r.events,key:null,selected:null,items:[],targets:[],limit:80,listBook:null});
       $('mboEvents').scrollTop=0;
@@ -6603,6 +6805,7 @@ function stop(){playing=false;cancelAnimationFrame(anim);$('play').textContent=r
 function jump(ms){if(!canSeek())return;resetFootprint();pan=0;cursor=null;if(ms<r.time)focused=null;r.seek(ms);stop();draw()}
 function animate(now){
   if(!playing||!canSeek())return;
+  if(r.month&&r.waiting){if(r.failure||r.paused)return stop();lastTime=now;anim=requestAnimationFrame(animate);return}
   if(now-lastTime>=(archived?150:90)){r.seek(r.time+(now-lastTime)*parseInt($('speed').value));lastTime=now;draw()}
   if(archived&&r.time===r.end&&archive.index+1<archive.pages.length){
     showPage(archive.index+1,true);return;
@@ -6615,7 +6818,7 @@ function display(on,msg){
   if(!on){$('status').textContent='';$('lag').textContent=''}
 }
 function connect(book=null){
-  monthRequest?.abort();monthRequest=null;
+  stopMonth();
   $('monthRetry').hidden=true;
   document.body.classList.remove('monthPending');
   document.body.classList.toggle('monthMode',!!book?.month);
@@ -6635,7 +6838,7 @@ function connect(book=null){
     if(!coreMode())$('coreToggle').click();
     r=new DxTape(dx);
   }else if(book)r=book;else r=replay;
-  $('exitArchive').textContent='返回 '+(contract===builtIn&&!events.length?'BTC 月檔':contract.symbol);
+  $('exitArchive').textContent='返回 '+(contract===builtIn&&!events.length?'BTC 最近 30 日':contract.symbol);
   if(book?.month)$('pageNav').hidden=true;
   $('groupUnit').textContent=live?'USDT':'Tick';
   $('alertUnit').textContent=live?unit():'口';
@@ -6662,7 +6865,7 @@ function connect(book=null){
 $('disconnect').onclick=()=>{endPeer();shutdown?.();shutdown=null;if($('compareSymbol').value==='eth'){$('compareStatus').textContent='已停止';if(stocked&&fp.g&&mode==='footprint')paintFootprint()}$('feed').textContent='已停止';$('lag').textContent='';if(!stocked)display(false,'已停止接收')};
 $('dxRetry').onclick=()=>connect();
 $('source').onchange=()=>contractFiles.has($('source').value)?selectContract($('source').value):connect();$('reconnect').onclick=connect;
-$('play').onclick=()=>{if(playing)return stop();if(archive.loading)return;if(r.time===r.end)jump(r.start||0);playing=true;lastTime=performance.now();$('play').textContent='Ⅱ 暫停';anim=requestAnimationFrame(animate)};
+$('play').onclick=()=>{if(playing)return stop();if(archive.loading||!stocked)return;if(r.time===r.end)jump(r.start||0);playing=true;lastTime=performance.now();$('play').textContent='Ⅱ 暫停';anim=requestAnimationFrame(animate)};
 $('pos').max=replay.end;$('pos').oninput=e=>jump(Number(e.target.value));
 $('back').onclick=()=>archiveStep(r.time-replayStep());$('next').onclick=()=>archiveStep(r.time+replayStep());
 function replayStep(){const span=+$('span').value;return span>=900000?span:60000}
