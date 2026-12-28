@@ -2,7 +2,7 @@
 <html lang="zh-Hant" class="hosted">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://demo.dxfeed.com wss://fstream.binance.com https://fapi.binance.com/fapi/v1/ https://fapi.binance.com/futures/data/openInterestHist https://data.binance.vision/data/futures/um/daily/trades/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://demo.dxfeed.com wss://fstream.binance.com https://fapi.binance.com/fapi/v1/ https://fapi.binance.com/futures/data/openInterestHist https://data.binance.vision/data/futures/um/daily/trades/ https://data.binance.vision/data/futures/um/daily/bookDepth/BTCUSDT/">
 <title>CME Monitor · Order Flow</title>
 <style>
 :root{color-scheme:dark;--bg:#090e16;--panel:#101824;--edge:#233142;--muted:#94a9bf;--g:#43dfbf;--r:#ff8296;--gold:#ffca76;--blue:#93bfff;--mono:"SFMono-Regular",Menlo,Consolas,monospace}
@@ -444,6 +444,20 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
   .unified #scanRail{flex-wrap:wrap}
   #scanRail button{min-width:17%;font-size:10px}
 }
+#derivBar #pastTab{flex:0 0 auto;text-align:center;color:#90d0ff}
+#pastControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 9px;background:#121f30;font-size:12px}
+#pastStatus{color:#b3cedf}
+#signalDialog{color:#c8daeb;background:#101a2b;border:1px solid #39516a;border-radius:10px;width:min(580px,96vw);padding:18px;font:13px/1.65 sans-serif}
+#signalDialog::backdrop{background:#050911b8}
+#signalDialog table{width:100%;font:12px/2 var(--mono);white-space:nowrap}
+#signalDialog :is(th,td){text-align:right;padding:4px;color:#ccdef1}
+#signalDialog :is(th,td):first-child{text-align:left}
+#signalDialog th{color:#85a7c7;background:#172840}
+#signalDialog td:nth-child(3){color:#74cdff}
+#signalDialog #checkRange{color:#75ccff}
+#signalAudit,#signalCSV{color:#89d5ff;background:#183049}
+@media(max-width:620px){#signalDialog{padding:9px}#signalDialog table{font-size:10px}#signalDialog :is(th,td){padding:2px}}
+@media(max-width:1000px){#derivBar #mapToggle{grid-column:auto}}
 
 </style>
 <main>
@@ -503,8 +517,21 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 <button id="deltaTab" aria-pressed="false" title="最近兩個已公布的 5 分鐘快照之差">ΔOI · 5m <strong id="oiChange">—</strong><small id="oiPeriod"></small></button>
 <button id="fundTab" aria-pressed="false" title="歷次結算費率">資金費率 <strong id="fundNow">—</strong><small id="fundDue"></small></button>
 <button id="liquidTab" aria-expanded="false" title="本次接收的強平快照明細">強平快照 <strong id="liqSum">—</strong><small id="liqAt"></small></button>
+<button id="pastTab" aria-pressed="false" title="在下方查看 Binance 歷史分區掛量">歷史掛單</button>
 <button id="mapToggle" aria-pressed="true">雙圖</button></div>
 <div id="derivDetail" hidden></div><div id="liqLog" hidden></div>
+<div id="pastControls" hidden>
+<b>BTCUSDT · 分區掛量</b><select id="pastBand" aria-label="距中間價百分比"><option>0.2%</option><option>1%</option><option>2%</option><option>3%</option><option>4%</option><option>5%</option></select>
+<button id="lastDepth">前往最近快照</button><button id="retryDepth" hidden>重試</button><span id="pastStatus"></span>
+</div>
+<dialog id="signalDialog">
+<form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 訊號驗證<button>關閉</button></form>
+<p id="checkRange"></p>
+<table><thead><tr><th>訊號方向</th><th>符合 / 全部</th><th>符合率</th><th>基準</th><th>均值 bp</th></tr></thead><tbody id="checkResults"></tbody></table>
+<p>↑ 看上行，↓ 看下行。比較訊號收盤與 45 分鐘後收盤，平盤算未符合。基準為相同日期所有可比較的 15m K 線沿該方向變動的比例。</p>
+<p>只用圖表截止時刻之前的完整 UTC 日，最多 30 日。均值為方向調整後的價格變動，1 bp = 0.01%。事件可能重疊，未扣交易成本。這是樣本內統計，不能驗證真實吸收或保證未來效果。</p>
+<button id="signalCSV">下載每筆驗證 CSV</button>
+</dialog>
 <div id="scanTools" hidden>
 <label>觸及範圍 ± <input id="scanBps" type="number" min="1" max="100" step="1" value="3"> bp</label>
 <label>大額成交 ≥ <input id="scanSize" type="number" min="0.01" step="any" value="5"> BTC</label>
@@ -519,7 +546,7 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 <div class="scanHead"><span>關鍵位分析</span><button id="holdLevel" aria-pressed="false">固定</button></div>
 <select id="levelList" aria-label="選取關鍵價位"></select>
 <div id="levelStats"></div>
-<div class="scanHead"><span>識別事件</span><small id="eventPeriod"></small></div>
+<div class="scanHead"><span>識別事件</span><button id="signalAudit">驗證 15m</button><small id="eventPeriod"></small></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
 <section id="nearBook"><div class="scanHead"><span>即時盤口</span><small id="bookSpread"></small></div>
@@ -5729,7 +5756,7 @@ function requestVisibleDays(book,from,to,span){
   const button=$('monthMore'),status=$('monthState');
   $('monthDates').textContent=dateUtc(book.start)+' – '+dateUtc(book.end)+' UTC';
   const days=missing.filter(t=>t<book.archiveStop).length,quarters=missing.length-days;
-  const many=(days>2||quarters>(span===3600000?32:10))&&!book.bulk;
+  const many=(book.continuous&&!$('pastControls').hidden&&span>=QUARTER||days>2||quarters>(span===3600000?32:10))&&!book.bulk;
   button.hidden=!missing.length;
   if(!missing.length){
     status.textContent=book.continuous?'可視區成交已接續':'可視區逐筆已核對 · 30 日成交 '+num(book.tradeCount)+' 筆';
@@ -6022,7 +6049,7 @@ function identifyBars(bars,threshold){
     for(const dir of [1,-1]){
       const k=dir===1?'low':'high',ref=prior.reduce((a,c)=>dir*(c[k]-a[k])<=0?c:a);
       const beyond=dir*(b[k]-ref[k])<0;
-      if(beyond&&dir*(b.close-ref[k])>0)
+      if(beyond&&b.close>Math.min(...prior.map(t=>t.low))&&b.close<Math.max(...prior.map(t=>t.high)))
         event(b,'假突破',dir,ref[k],'刺穿前 8 根'+(dir===1?'最低':'最高')+'價，收盤回到區間內');
       if(beyond&&dir*(b.cvd-ref.cvd)>0)
         event(b,'背離',dir,b[k],'價格創 8 根新'+(dir===1?'低':'高')+'，收盤 CVD 未同步');
@@ -6127,16 +6154,16 @@ const recognition=(()=>{
     if(state.lastFrame===f)return;
     state.lastFrame=f;
     const walls=[];
-    for(let i=0;i<f.levels.length;i++){
-      const p=f.lo+i,q=f.levels[i];
+    for(const side of ['bid','ask'])for(let i=0;i<f.levels.length;i++){
+      const p=f.lo+i,q=f[side][i];
       if(!(q>=state.config.scanWall))continue;
       let start=f.ms;
       for(let j=d.frames.length-2;j>=0;j--){
         const prev=d.frames[j];
-        if(start-prev.ms>1400||!(prev.levels[p-prev.lo]>=state.config.scanWall))break;
+        if(prev.session!==f.session||start-prev.ms>1400||!(prev[side][p-prev.lo]>=state.config.scanWall))break;
         start=prev.ms;
       }
-      if(f.ms-start>=3000)walls.push({price:p,size:q,ms:f.ms,start,dir:p<f.mid?1:-1});
+      if(f.ms-start>=3000)walls.push({price:p,size:q,ms:f.ms,start,dir:side==='bid'?1:-1});
     }
     state.walls=walls.sort((a,b)=>b.size-a.size).slice(0,5);
     if(stocked&&d.book.follow)paintFootprint();
@@ -6224,7 +6251,7 @@ const recognition=(()=>{
       if(zones.length>=8)break;
     }
     const walls=latest&&enabled('walls')?s.walls:[];
-    for(const t of walls)add('掛單','持續掛單牆',t.price,fmtSize(t.size)+' BTC · 同一美元格連續 '+((t.ms-t.start)/1000).toFixed(1)+' 秒達門檻',t.start);
+    for(const t of walls)add('掛單',t.dir===1?'持續買牆':'持續賣牆',t.price,(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同一美元格連續 '+((t.ms-t.start)/1000).toFixed(1)+' 秒達門檻',t.start);
     for(const p of s.custom)add('自訂','自訂價位',p,'本次看盤手動加入的價位');
     const active=events.filter(e=>e.m>=g.from);
     if(enabled('events')===false)active.length=0;
@@ -6233,7 +6260,7 @@ const recognition=(()=>{
       active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.side==='B'?'大買':'大賣',dir:t.side==='B'?1:-1,price:t.exact,why:'主動聚合成交 '+fmtSize(t.qty/1e8)+' BTC'});
     }
     if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'已接收強平快照 '+amt(t.usd)});
-    if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:fmtSize(t.size)+' BTC · 持續至少 3 秒'});
+    if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同側取樣至少 3 秒'});
     active.sort((a,b)=>(b.ms??(b.m+1)*g.span-1)-(a.ms??(a.m+1)*g.span-1));
     const nearest=list.slice().sort((a,b)=>Math.abs(a.p-last)-Math.abs(b.p-last));
     if(!s.fixed)s.selected=nearest.find(l=>l.id!=='掛單')||nearest[0];
@@ -6453,7 +6480,198 @@ const recognition=(()=>{
     for(const k in settings)$(k).value=state.config[k]=settings[k];
     render();
   };
-  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,get result(){return state?.cache}};
+  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,get threshold(){return state.config.scanDelta},get result(){return state?.cache}};
+})();
+
+// Descriptive event study. Only use completed UTC sessions behind the chart cursor.
+function checkSignals(book,end,threshold){
+  const stop=utcDay(end+1),start=Math.max(book.start,stop-30*DAY);
+  const bars=[];
+  for(let ms=start;ms<stop;ms+=QUARTER){
+    const q=book.quarters.get(ms);
+    if(!q||q.provisional)throw Error('15m 尚未完成核對 · '+fullUtc(ms));
+    bars.push({...q,m:ms/QUARTER,cvd:q.priorCvd+q.delta});
+  }
+  if(bars.length<12)throw Error('回放時間之前尚無完整交易日');
+  const {events}=identifyBars(bars,threshold);
+  const samples=[],rows=[];
+  for(const name of ['假突破','背離','吸收候選'])for(const dir of [1,-1]){
+    const signals=new Set(events.filter(e=>e.name===name&&e.dir===dir).map(e=>e.m));
+    let n=0,wins=0,base=0,all=0,total=0;
+    for(let i=8;i+3<bars.length;i++){
+      const b=bars[i],after=bars[i+3],diff=dir*(after.close-b.close);
+      all++;if(diff>0)base++;
+      if(!signals.has(b.m))continue;
+      n++;if(diff>0)wins++;
+      total+=10000*diff/b.close;
+      samples.push({ms:b.ms,name,dir,close:b.close,after:after.close,move:10000*diff/b.close});
+    }
+    rows.push({name,dir,n,wins,base,all,total});
+  }
+  return {start,stop,threshold,rows,samples:samples.sort((a,b)=>b.ms-a.ms)};
+}
+const signalCheck=(()=>{
+  let report;
+  const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+  const label=t=>t.name+(t.dir===1?' ↑':' ↓');
+  $('signalAudit').onclick=()=>{
+    const modal=$('signalDialog');
+    report=null;$('signalCSV').disabled=true;
+    try{
+      const s=report=checkSignals(r,recognition.result.end,recognition.threshold);
+      $('checkRange').textContent=dateUtc(s.start)+' 至 '+dateUtc(s.stop-1)+' UTC · '+(s.stop-s.start)/DAY+' 日 · 吸收 Δ 門檻 '+s.threshold+'%';
+      $('checkResults').innerHTML=s.rows.map(t=>'<tr><td>'+label(t)+'</td><td>'+t.wins+' / '+t.n+'</td><td>'+pct(t.wins,t.n)+'</td><td>'+pct(t.base,t.all)+'</td><td>'+(t.n?(t.total/t.n).toFixed(1):'—')+'</td></tr>').join('');
+      $('signalCSV').disabled=!s.samples.length;
+    }catch(e){$('checkRange').textContent=e.message;$('checkResults').replaceChildren()}
+    modal.showModal();
+  };
+  $('signalCSV').onclick=()=>{
+    if(!report)return;
+    const csv=['bar_open_utc,event,direction,close,close_after_45m,signed_move_bp,absorption_threshold_pct',
+      ...report.samples.map(t=>[new Date(t.ms).toISOString(),t.name,t.dir,t.close,t.after,t.move.toFixed(5),report.threshold].join(','))].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));
+    a.download='BTCUSDT-events-'+dateUtc(report.stop-1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+  return {get report(){return report}};
+})();
+
+// Binance bookDepth contains cumulative quantities by distance, without exact price levels.
+const pastDepth=(()=>{
+  const bands=[.2,1,2,3,4,5];
+  let state;
+  async function load(day,signal){
+    const stem='BTCUSDT-bookDepth-'+dateUtc(day);
+    const url='https://data.binance.vision/data/futures/um/daily/bookDepth/BTCUSDT/'+stem+'.zip';
+    async function get(suffix){
+      const resp=await fetch(url+suffix,{credentials:'omit',signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
+      if(!resp.ok)throw Error(resp.status===404?'未發布':'HTTP '+resp.status);
+      return resp;
+    }
+    const checksum=(await (await get('.CHECKSUM')).text()).trim().split(/\s+/);
+    if(!/^[a-f0-9]{64}$/.test(checksum[0])||checksum[1]!==stem+'.zip')throw Error('校驗檔格式不符');
+    const data=await (await get('')).arrayBuffer();
+    const hash=await crypto.subtle.digest('SHA-256',data);
+    if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==checksum[0])throw Error('校驗失敗');
+    const file=new File([data],stem+'.zip');
+    const csv=await new Response(await dailyStream(file,stem+'.csv')).text();
+    signal.throwIfAborted();
+    const lines=csv.trim().split(/\r?\n/);
+    if(lines.shift()!=='timestamp,percentage,depth,notional')throw Error('欄位不符');
+    const frames=[];
+    let frame;
+    for(const line of lines){
+      const [stamp,range,qty,amount]=line.split(',');
+      const ms=Date.parse(stamp.replace(' ','T')+'Z');
+      const k=bands.indexOf(Math.abs(+range));
+      if(k<0||!(ms>=day&&ms<day+DAY)||ms<frame?.ms||!qty||!amount||
+        !(+qty>=0&&Number.isFinite(+qty)&&+amount>=0&&Number.isFinite(+amount)))throw Error('深度數值或日期不符');
+      if(!frame||frame.ms!==ms){
+        frame={ms,q:new Float64Array(12).fill(NaN)};frames.push(frame);
+      }
+      const index=2*k+(+range>0?1:0);
+      if(!Number.isNaN(frame.q[index]))throw Error('快照重複');
+      frame.q[index]=+qty;
+    }
+    if(!frames.length||frames.some(f=>f.q.some(Number.isNaN)))throw Error('深度快照不完整');
+    return frames;
+  }
+  function open(d){
+    close();state={d,days:new Map(),errors:new Map(),version:0};
+    $('pastStatus').textContent='';$('retryDepth').hidden=true;
+  }
+  function close(){
+    stop();state=null;$('pastControls').hidden=true;
+  }
+  function stop(){
+    if(!state)return;
+    state.ctrl?.abort();state.ctrl=null;
+    if(state.busy){state.busy=false;$('pastStatus').textContent='暫停下載'}
+  }
+  function status(s){
+    const msg=[...s.errors].map(([ms,e])=>dateUtc(ms)+' '+e);
+    $('pastStatus').textContent=(s.busy?'讀取中 · ':'')+s.days.size+' 日已核對'+(msg.length?' · 缺 '+msg.length+' 日，'+msg[0]:'')+' · 無快照處留白';
+    $('pastStatus').title=msg.join('\n');
+    $('retryDepth').hidden=!msg.length||s.busy;
+    $('lastDepth').disabled=!s.days.size;
+  }
+  async function start(){
+    const s=state;
+    if(!s||s.busy||$('pastControls').hidden)return;
+    const end=utcDay(s.d.book.end);
+    const ctrl=s.ctrl=new AbortController();
+    s.busy=true;status(s);
+    for(let day=end-DAY;day>=Math.max(s.d.book.start,end-30*DAY);day-=DAY){
+      if(s.days.has(day)||s.errors.has(day))continue;
+      try{
+        const frames=await load(day,ctrl.signal);
+        if(ctrl.signal.aborted)return;
+        s.days.set(day,frames);s.version++;
+      }catch(e){if(ctrl.signal.aborted)return;s.errors.set(day,e.message)}
+      status(s);
+      if(fp.g)futuresDesk.chart(fp.g);
+    }
+    s.busy=false;status(s);
+  }
+  function latest(){
+    const last=state.d.book.time;
+    for(const day of [...state.days.keys()].sort((a,b)=>b-a)){
+      const frame=state.days.get(day).findLast(f=>f.ms<=last);
+      if(frame)return frame;
+    }
+  }
+  $('lastDepth').onclick=()=>{
+    const f=latest();if(!f||!fp.g)return;
+    const g=fp.g;
+    fp.width=null;fp.centre=fp.step=fp.mouse=layers.hover=null;
+    fp.right=Math.floor(f.ms/g.span)+1;
+    draw();
+  };
+  $('retryDepth').onclick=()=>{state.errors.clear();start()};
+  $('pastBand').onchange=()=>{if(fp.g)futuresDesk.chart(fp.g)};
+  function aggregate(s,g){
+    const end=Math.min(s.d.book.time,(g.to+1)*g.span-1),start=g.from*g.span;
+    const key=[s.version,start,g.span,Math.min(end,utcDay(s.d.book.end)-1)].join('/');
+    if(s.cache?.key===key)return s.cache.rows;
+    const rows=new Map();
+    for(let day=utcDay(start);day<=end;day+=DAY){
+      for(const f of s.days.get(day)||[]){
+        if(f.ms<start||f.ms>end)continue;
+        const m=Math.floor(f.ms/g.span);
+        let row=rows.get(m);
+        if(!row){row={m,count:0,q:new Float64Array(12)};rows.set(m,row)}
+        for(let k=0;k<12;k++)row.q[k]+=f.q[k];
+        row.count++;row.last=f.ms;
+      }
+    }
+    for(const row of rows.values())for(let k=0;k<12;k++)row.q[k]/=row.count;
+    s.cache={key,rows};return rows;
+  }
+  function chart(g,ctx,current){
+    if(!state)return;
+    const {c,w,h,label}=ctx,rows=aggregate(state,g),last=latest();
+    const k=$('pastBand').selectedIndex*2;
+    const row=rows.get(current);
+    const text=row?fullUtc(row.last).slice(5)+' UTC · '+row.count+' 次均值　買 '+row.q[k].toFixed(2)+'　賣 '+row.q[k+1].toFixed(2)+' BTC':
+      last?'本柱無快照 · 最近 '+fullUtc(last.ms)+' UTC':'暫無已核對快照';
+    label('±'+bands[k/2]+'%　'+text,8,12,'#bdd9ee','left',11,w-14);
+    const base=(h+22)/2,amp=(h-26)/2;
+    const peak=Math.max(.001,...Array.from(rows.values(),r=>Math.max(r.q[k],r.q[k+1])));
+    c.save();c.beginPath();c.rect(0,22,g.edge,h-22);c.clip();
+    c.fillStyle='#486177';c.fillRect(0,base,g.edge,1);
+    for(const r of rows.values()){
+      const x=g.x(r.m);
+      if(r===row){c.fillStyle='#ffffff15';c.fillRect(x,22,g.width,h-22)}
+      for(const side of [0,1]){
+        c.fillStyle=side?'#f27981':'#43cfaa';
+        c.fillRect(x+g.width*.06,base,g.width*.88,(side?1:-1)*amp*r.q[k+side]/peak);
+      }
+    }
+    c.restore();
+    if(!rows.size){label(last?'點「前往最近快照」查看歷史掛量':state.busy?'核對日檔…':'此區間沒有資料',g.edge/2,base-13,'#fbce87','center',11,g.edge-6);return}
+    label('買 '+peak.toFixed(0),g.edge+6,32,'#43cfaa');
+    label('賣 '+peak.toFixed(0),g.edge+6,h-11,'#f27981');
+  }
+  return {open,close,start,stop,chart,get data(){return state}};
 })();
 
 // BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
@@ -6484,7 +6702,7 @@ const futuresDesk=(()=>{
     frame=requestAnimationFrame(()=>{if(desk&&stocked){fit();paintFootprint();heat()}});
   });
   function close(){
-    recognition.close();observer.disconnect();
+    pastDepth.close();recognition.close();observer.disconnect();
     if(desk){
       $('coreControls').insertBefore($('priceGroup').parentNode,$('toggleVp'));
       $('coreControls').insertBefore($('fpStyle'),$('zoomPair'));
@@ -6499,18 +6717,18 @@ const futuresDesk=(()=>{
     desk={book,oi:new Map(),rates:[],liq:[],frames:[],trades:[],sum:0,seen:new Set(),split:false};
     document.body.classList.add('perpDesk');
     for(const id of ['derivBar','liquidity','derivChart'])$(id).hidden=false;
-    recognition.open(desk);$('liquidity').hidden=true;
+    pastDepth.open(desk);recognition.open(desk);$('liquidity').hidden=true;
     $('mapToggle').setAttribute('aria-pressed',false);
     $('liquidTab').setAttribute('aria-expanded',false);
     $('corePrefs').prepend($('priceGroup').parentNode,$('fpStyle'));
     $('chartType').setAttribute('role','button');$('chartType').tabIndex=0;
     $('chartType').title='切換 K 線與 Footprint';
-    for(const id of ['layout','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry'])observer.observe($(id));
+    for(const id of ['layout','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry','pastControls'])observer.observe($(id));
     select('oi');resume();
   }
   function pause(){
     if(!desk)return;
-    active?.abort();active=null;desk.depth=null;desk.listening=false;recognition.stopped();
+    pastDepth.stop();active?.abort();active=null;desk.depth=null;desk.listening=false;recognition.stopped();
     put('mapState','已停止');ticker();
   }
   function resume(){
@@ -6570,7 +6788,7 @@ const futuresDesk=(()=>{
         oldest=first;later(backfill,650);
       }catch{if(valid()&&!backfilled)later(backfill,90000)}
     }
-    backfill();recognition.minutes(d,sig);
+    pastDepth.start();backfill();recognition.minutes(d,sig);
     later(()=>repeat(()=>loadOI(0,12),60000),60000);
     repeat(async()=>{
       const a=await recentApi('openInterest?symbol=BTCUSDT',sig);
@@ -6614,7 +6832,7 @@ const futuresDesk=(()=>{
         const b=new PerpetualBook();
         // Snapshot history is bounded separately, avoid accumulating Flow logs.
         b.flow={record(){},move(){}};
-        b.snapshot(data,Date.now());
+        b.snapshot(data,Date.now());d.session=(d.session||0)+1;
         for(const t of pending)accept(b,t);
         pending=[];d.depth=b;
       }).catch(()=>{if(valid()&&generation===token)fail()});
@@ -6622,13 +6840,15 @@ const futuresDesk=(()=>{
     repeat(()=>{ticker();heat();recognition.update(d)},500);
   }
   function sample(d,b,ms){
-    const mid=(b.bbo.A+b.bbo.B)/2,lo=Math.floor(mid)-125,levels=new Float32Array(251);
+    const mid=(b.bbo.A+b.bbo.B)/2,lo=Math.floor(mid)-125,levels=new Float32Array(251),bid=new Float64Array(251),ask=new Float64Array(251);
     for(let i=0;i<levels.length;i++){
       const p=i+lo;
       if(p<b.low||p+1>b.high){levels[i]=NaN;continue}
-      levels[i]=((b.levels.get('B'+p)?.size||0)+(b.levels.get('A'+p)?.size||0))/1e8;
+      bid[i]=(b.levels.get('B'+p)?.size||0)/1e8;
+      ask[i]=(b.levels.get('A'+p)?.size||0)/1e8;
+      levels[i]=bid[i]+ask[i];
     }
-    d.frames.push({ms,mid,lo,levels});
+    d.frames.push({ms,mid,lo,levels,bid,ask,session:d.session});
     while(d.frames.length>1400||d.frames[0]?.ms<ms-600000)d.frames.shift();
   }
   function print(book,t){
@@ -6669,7 +6889,9 @@ const futuresDesk=(()=>{
   }
   function select(k){
     tab=k;
-    for(const t of ['oi','delta','fund'])$(t+'Tab').setAttribute('aria-pressed',t===k);
+    $('pastControls').hidden=k!=='past';
+    if(k==='past')pastDepth.start();else pastDepth.stop();
+    for(const t of ['oi','delta','fund','past'])$(t+'Tab').setAttribute('aria-pressed',t===k);
     $('derivDetail').hidden=k!=='fund';
     if(desk){ticker();if(fp.g&&stocked)chart(fp.g)}
   }
@@ -6692,6 +6914,7 @@ const futuresDesk=(()=>{
     const d=desk;if(!d||!g)return;
     const {c,w,h,label}=layerCanvas($('derivChart'));
     if(!w||!h)return;
+    if(tab==='past')return pastDepth.chart(g,{c,w,h,label},hover==null?hit?.m??layers.hover?.m??g.to:Math.floor(g.left+hover/g.width));
     const funding=tab==='fund',bars=tab==='delta',rows=[];
     if(funding){
       const samples=d.rates.filter(t=>t.time<=d.book.time&&t.time>d.book.time-30*DAY);
@@ -6851,7 +7074,7 @@ const futuresDesk=(()=>{
       put('mapRead',b?'買一 '+b.B.toFixed(1)+'　賣一 '+b.A.toFixed(1)+'　峰值 '+fmtBTC(peak)+' BTC　·　1 USDT / 格':'最後快照 '+stamp(last.ms)+' UTC');
     }
   }
-  for(const k of ['oi','delta','fund'])$(k+'Tab').onclick=()=>select(k);
+  for(const k of ['oi','delta','fund','past'])$(k+'Tab').onclick=()=>select(k);
   $('liquidTab').onclick=()=>{
     $('liqLog').hidden=!$('liqLog').hidden;$('liquidTab').setAttribute('aria-expanded',!$('liqLog').hidden);log();
   };
