@@ -336,9 +336,20 @@ body.perpDesk main{padding:6px 9px}
 #liquidity .tools{padding:5px 8px;gap:6px;background:#111d2c}
 #liquidity b{font-size:13px}
 #liqMap{width:100%;height:0;flex:1;min-height:300px;cursor:crosshair;touch-action:pan-y}
-#mapRead{padding:5px 9px;color:#c6d9f2;font:11px var(--mono);min-height:24px;border-bottom:1px solid var(--edge)}
+.depthKey{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#9eb1c9;font:11px/16px -apple-system,sans-serif}
+.depthKey i{width:clamp(54px,6vw,96px);height:6px;background:var(--depth-ramp);border-radius:2px;box-shadow:0 0 0 1px #98aac224}
+#mapRead{padding:5px 9px;color:#c6d9f2;font:11px/16px var(--mono);min-height:26px;border-bottom:1px solid var(--edge);text-wrap:balance}
+#liquidity{container-type:inline-size}
+@container(max-width:560px){
+  #liquidity .tools{display:grid;grid-template-columns:auto 1fr auto;gap:5px}
+  #liquidity b{font-size:11px}
+  #liquidity #mapState{font-size:10px}
+  #liquidity #liqKey{justify-self:end;font-size:10px;gap:3px}
+  #liqKey i{width:44px}
+  #liquidity select{min-width:0;width:100%}
+  #liquidity #mapRead{font-size:10px;padding-inline:6px}
+}
 #mapState{margin-right:auto;font-size:11px}
-#liqKey{height:6px;width:56px;border-radius:2px;background:linear-gradient(90deg,#152138,#007aaf,#47cfee,#ffe771,#ff411b)}
 #liqLog{max-height:138px;overflow:auto;scrollbar-width:thin;border-top:1px solid var(--edge);padding:6px 10px;color:#a6bad3;line-height:1.65;font-size:12px}
 #liqLog div{display:flex;gap:9px;justify-content:space-between;font:12px/1.8 var(--mono)}
 #derivDetail{font-size:12px;padding:6px 10px;color:#adc3de;background:#0f1c2e;line-height:1.6}
@@ -1042,7 +1053,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p>這裡一律顯示即時盤口，回看歷史時也一樣。點價位只會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
-<span id="liqKey" title="低掛量 → 高掛量"></span>
+<span id="liqKey" class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span>
 <select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option></select>
 <select id="mapRange" aria-label="熱圖價格範圍"><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
 <select id="mapMin" aria-label="成交氣泡門檻"><option value="0">全部成交</option><option value="0.1">≥ 0.1 BTC</option><option value="1">≥ 1 BTC</option><option value="10">≥ 10 BTC</option></select></div>
@@ -1130,7 +1141,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <button id="jumpNow" hidden title="回到最新行情，保留縮放比例" aria-label="回到最新行情">最新 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 5 5-5 5m6-10 5 5-5 5"/></svg></button>
 </div></div>
 <div id="paneGrip" role="separator" aria-orientation="horizontal" aria-label="副圖高度" tabindex="0" title="拖曳調整副圖高度，雙擊恢復預設。也可用上下鍵調整。"></div>
-<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><small id="heatRead"></small></div>
+<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><span class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span><small id="heatRead"></small></div>
 <canvas id="syncCanvas" aria-label="與主圖同步的歷史深度與成交"></canvas></div>
 <div id="comparePane" hidden>
 <div class="spread tools"><div class="row"><select id="compareSymbol" aria-label="副圖商品"><option value="same">同商品</option><option value="eth">ETHUSDT 永續 · Binance 即時</option></select><select id="compareSpan" aria-label="副圖週期"></select><small id="compareStatus"></small></div><span class="num blue" id="compareInfo"></span></div>
@@ -1139,7 +1150,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <canvas hidden id="derivChart" aria-label="未平倉量、OI 變化及歷史資金費率"></canvas>
 <canvas id="histCanvas" aria-label="各根成交量與 Delta 柱狀圖"></canvas>
 <div class="hint spread"><span id="studyHover">滾輪縮放時間　·　拖曳平移　·　右軸縮放價格　·　雙擊重設</span><span id="fpHint"></span></div></div>
-<div class="tools" id="heatTools" hidden><label>深度色階<select id="strength"><option value="0.5">低</option><option value="1" selected>中</option><option value="2">高</option></select></label><label>成交氣泡<select id="bubble"></select></label><small>掛量　少</small><span style="width:78px;height:7px;border-radius:2px;background:linear-gradient(90deg,#16233c,#1c578c,#448fd1,#edc05f,#fff0b6)"></span><small>多</small><span class="green">● 買入</span><span class="red">● 賣出</span></div>
+<div class="tools" id="heatTools" hidden><span class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span><label>深度色階<select id="strength"><option value="0.5">低</option><option value="1" selected>中</option><option value="2">高</option></select></label><label>成交氣泡<select id="bubble"></select></label><small>掛量　少</small><span style="width:78px;height:7px;border-radius:2px;background:linear-gradient(90deg,#16233c,#1c578c,#448fd1,#edc05f,#fff0b6)"></span><small>多</small><span class="green">● 買入</span><span class="red">● 賣出</span></div>
 <canvas hidden id="chart" aria-label="流動性、價格及累積 Delta"></canvas>
 <div hidden id="inspect" class="hint"></div>
 </section>
@@ -1250,8 +1261,8 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <footer id="status"></footer></main>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
-<p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。橙綠色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。藍色熱圖來自本次連線的深度快照。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
-<p><strong>掛單牆</strong>　青色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
+<p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。藍紫與青色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。深色至珊瑚紅的熱圖來自本次連線的深度快照，越亮表示掛量越大。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
+<p><strong>掛單牆</strong>　淺藍色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
 <p><strong>資料來源</strong>　RT 表示該串流正在接收即時資料。Binance 成交與深度各以 3 秒內的最新資料判定，回放時標為非 RT。dxFeed Demo 只顯示實際收到的摘要或延遲成交，未接入 CME 即時 MBO。</p>
 <p><strong>繪圖與 FRVP</strong>　從「繪圖」挑工具，在主圖拖曳。量尺顯示價差、漲跌幅和經過時間。拖動端點可改斜率，Esc 取消，Delete 刪除。FRVP 以選取的首尾 K 線為界，每 1 USDT 累加成交並顯示 POC、VAH、VAL。紫色區間保留原時間，VRVP 獨立跟隨畫面。資料未齊時不估算，近期短區間會自動補數，較長區間請從「資料」載入可視逐筆。</p>
 <p><strong>永續 CVD</strong>　主動買量減主動賣量累計。從「參數」選資料起點、可視首根或每日 UTC 零點，也可從當前行情時間歸零。淨值單位為 mBTC。分線分別累計主動買量與主動賣量（BTC）。只有 K 線總量時畫收盤線。副圖的設定不改變識別用的原始數列。</p>
@@ -1259,7 +1270,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p><strong>5s 掛量變化</strong>　比較同一側、同一價格區間的最新掛量與 5 秒前的掛量（BTC）。以當時最近一筆深度快照為準。綠色加號表示增加，紅色減號表示減少，0.000 表示持平。資料不足或觀測中斷時顯示「—」。減少可能來自成交、撤單或移價。</p>
 <p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
 <p><strong>歷史反應</strong>　使用已載入且已收盤的 15m K 線。前一根收在範圍外、當根觸及，才計一次。觸及後第 3 根收在另一側算穿越，回到原側算守住，仍在範圍內為未定。觀察區間不重疊。百分比只計同側且結果明確的樣本，至少 5 次才顯示。這是事後統計，並非預測機率。</p>
-<p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，顏色依可視掛量相對強度變化。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
+<p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，深色到珊瑚紅表示可視掛量由低到高，兩側掛單共用色階。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
 <p><strong>30 日＋即時</strong>　先載入已收盤 K 線，使用 Binance USDⓈ-M 永續合約成交價，按聚合成交 ID 銜接歷史與即時，同價同方向的成交可能合併。盤中依聚合組數計算，15 分鐘收盤核對後採官方成交筆數。連線中斷時保留畫面並重新補數。暫停或倒帶仍接收最新成交，按「回到即時」恢復跟隨。「停止接收」會關閉串流。沒有逐單委託或錄製。</p>
 <p><strong>Binance 最近 30 日</strong>　依 Binance 的 UTC 時間及已公布的 BTCUSDT 逐筆日檔決定範圍。先載入官方 K 線與主動買賣量，逐筆檔核對完成後再展開足跡、VRVP 與 CVD 高低點。超過兩天請按「載入可視逐筆」，整月可能超過 1 GB。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
 <p><strong>核心看盤</strong>　用滾輪或 −／＋ 縮放，縮小顯示 K 線，放大恢復 Footprint。核心看盤的「每格」選自動時，15m 及以上會按可見價格範圍合併足跡價位。日線按 UTC 零點切分，星號代表未完結或起始資料不完整。拖曳平移，VRVP 按可視 K 線成交重算，CVD 從已載入資料起點累積。右欄可獨立切換冰山、停損群和掃單。點事件定位足跡，點「回放至事件」才改變回放時間。標記數字是口數，＋表示同一根還有其他事件。藍色冰山取被動方向，橙色停損群與紫色掃單取主動方向。無逐單資料時僅顯示成交分析。</p>
@@ -2413,6 +2424,20 @@ $('contractInput').onchange=async e=>{
 };
 
 // The main chart never reads data past replay.time. Panning does not change the book.
+// One intensity scale for liquidity. Only the trade markers encode aggressor side.
+const depthInk=(()=>{
+  const stops=['#0c1320','#1d2135','#34253e','#532943','#762e47','#9f384b','#c94a50','#ed6859','#ffab7d'];
+  const anchors=stops.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+  const rgb=Array.from({length:256},(_,i)=>{
+    const x=i*(anchors.length-1)/255,j=Math.min(Math.floor(x),anchors.length-2);
+    return anchors[j].map((v,k)=>Math.round(v+(anchors[j+1][k]-v)*(x-j)));
+  });
+  const hex=rgb.map(row=>'#'+row.map(v=>v.toString(16).padStart(2,'0')).join(''));
+  // Alpha rises with size so the overlaid map leaves candle bodies legible.
+  const overlay=hex.map((color,i)=>color+Math.round(208*i/255).toString(16).padStart(2,'0'));
+  document.documentElement.style.setProperty('--depth-ramp','linear-gradient(90deg,'+stops.join(',')+')');
+  return {rgb,hex,overlay,buy:'#21c5a3',sell:'#ff537c',outline:'#080f1ddd'};
+})();
 const chart=$('chart');
 let mode='footprint',pan=0,drag=null,cursor=null,geom;
 function windowBounds(){
@@ -2453,7 +2478,6 @@ function drawChart(){
   };
   const px=(p)=>fmt(p);
   geom={top,bottom,dy,base,right,start,end,duration};
-  const palette=['#101a2b','#142642','#153458','#1b4572','#1e5787','#24679d','#2a78ac','#468abd','#769cba','#b7a880','#e9b453','#ffce63','#ffeca7'];
   if(mode==='heat'){
     const scale=(live?600000000:85)*Number($('strength').value);
     for(let p=bottom;p<=top;p++){
@@ -2465,7 +2489,7 @@ function drawChart(){
         const {ms,b,a}=rows[i];
         if(!b&&!a)continue;
         const l=x(Math.max(ms,start)),rt=x(Math.min(rows[i+1]?.ms??end,end));
-        ctx.fillStyle=palette[Math.min(12,Math.floor(12*Math.sqrt((b+a)/scale)))];
+        ctx.fillStyle=depthInk.hex[Math.min(255,Math.round(255*Math.sqrt((b+a)/scale)))];
         ctx.fillRect(l,y(p)-dy*.48,Math.max(0,rt-l+.3),dy*.96);
       }
     }
@@ -2516,7 +2540,7 @@ function drawChart(){
       for(const t of trades){
         if(t.qty<+$('bubble').value)continue;
         const rad=Math.min(13,1.6+Math.sqrt(t.qty/(live?1e6:1))*1.28);
-        dot(x(t.ms),y(t.price),rad,(t.side==='B'?green:red)+'d9')
+        dot(x(t.ms),y(t.price),rad,(t.side==='B'?depthInk.buy:depthInk.sell)+'ed')
       }
     }
     let value=r.previousCvd||0;
@@ -7223,7 +7247,7 @@ function wallChange5s(frames,wall){
 }
 const recognition=(()=>{
   const red='#ff7c83',green='#54d69d',gold='#ffc37d';
-  const wallInk=dir=>dir===1?'#4edaff':'#ff91ba';
+  const wallInk=(dir)=>dir===1?'#75caff':'#ff93b1';
   const wallName=dir=>dir===1?'買牆':'賣牆';
   const ink=dir=>dir===1?green:red;
   const price=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).format;
@@ -7496,7 +7520,7 @@ const recognition=(()=>{
       vp.save();vp.beginPath();vp.rect(0,0,w,g.bottom);vp.clip();
       for(const z of a.buckets.values()){
         const width=Math.max(1,(w-6)*z.volume/peak);
-        vp.fillStyle=z.p>a.last?'#ab693e':'#238469';
+        vp.fillStyle=z.p>a.last?'#697aa4':'#387e89';
         vp.fillRect(1,g.y(z.p)-height/2,width,height);
       }
       vp.restore();
@@ -7510,15 +7534,15 @@ const recognition=(()=>{
     if(enabled('zones'))for(const z of a.zones){
       const left=Math.max(0,x((z.ms+60000)/g.span)),cy=y(z.p);
       if(left>=edge||cy<0||cy>bottom)continue;
-      const color=z.p>a.last?'255,148,60':'46,192,135';
+      const color=z.p>a.last?'128,146,205':'65,164,178';
       const fade=c.createLinearGradient(left,0,edge,0);
-      const alpha=(g.compact?.78:.21)*Math.sqrt(z.volume/a.zones[0].volume);
+      const alpha=(g.compact?.40:.16)*Math.sqrt(z.volume/a.zones[0].volume);
       fade.addColorStop(0,'rgba('+color+',.03)');
       fade.addColorStop(.65,'rgba('+color+','+alpha*.72+')');
       fade.addColorStop(1,'rgba('+color+','+alpha+')');
       const height=Math.max(4,Math.min(18,g.step*a.size/g.grid*1.35));
       c.fillStyle=fade;c.fillRect(left,cy-height*.5,edge-left,height);
-      c.globalAlpha=.21;c.fillRect(left,cy-height,edge-left,height*2);c.globalAlpha=1;
+      c.globalAlpha=.13;c.fillRect(left,cy-height,edge-left,height*2);c.globalAlpha=1;
     }
     if(enabled('walls')){
       const frames=d.frames;
@@ -7532,7 +7556,7 @@ const recognition=(()=>{
         for(let i=0;i<f.levels.length;i++){
           const q=f.levels[i];
           if(!(q>0))continue;
-          c.fillStyle='rgba(60,184,255,'+Math.min(.9,.6*q/s.config.scanWall)+')';
+          c.fillStyle=depthInk.overlay[Math.min(255,Math.round(170*q/s.config.scanWall))];
           c.fillRect(px,y(f.lo+i+.5),Math.max(1,g.width*500/g.span),Math.max(1,g.step/g.grid));
         }
       }
@@ -7601,7 +7625,7 @@ const recognition=(()=>{
       s.hits.push({x:l,y:top,w,h:16,event:e});
     }
     c.save();c.fillStyle='#99adc8';c.font='10px sans-serif';c.textAlign='left';
-    const note=[enabled('zones')&&a.zones.length?'橙綠 · 1m 密集區估算':'',a.walls.length?'虛線 · 即時牆價　實線 · 觀測期間':''].filter(Boolean).join('    ');
+    const note=[enabled('zones')&&a.zones.length?'藍青 · 1m 密集區估算':'',a.walls.length?'虛線 · 即時牆價　實線 · 觀測期間':''].filter(Boolean).join('    ');
     if(note&&g.compact&&g.edge>320&&!layout.labels.some(b=>b.cy<29))c.fillText(note,7,11);
     c.restore();
     return layout;
@@ -9404,11 +9428,6 @@ const futuresDesk=(()=>{
     label(bars?'+'+fmtBTC(max):fmtBTC(hi),g.edge+6,31);
     label(bars?'−'+fmtBTC(max):fmtBTC(lo),g.edge+6,bars?h-13:Math.max(49,h-46));
   }
-  const palette=Array.from({length:256},(_,i)=>{
-    const colors=[[14,21,36],[18,36,57],[10,73,106],[1,135,189],[32,211,247],[255,233,99],[255,120,20],[232,23,30]];
-    const k=i/256*7,j=Math.floor(k);
-    return colors[j].map((v,l)=>Math.round(v+(colors[j+1][l]-v)*(k-j)));
-  });
   const raster=document.createElement('canvas');
   function heat(){
     const d=desk;if(!d||!d.split)return;
@@ -9434,7 +9453,7 @@ const futuresDesk=(()=>{
       const f=frames[i];
       for(let j=0;j<n;j++){
         const size=col(f,j);
-        const rgb=palette[Number.isFinite(size)?index(size):0],idx=4*(j*count+i);
+        const rgb=depthInk.rgb[Number.isFinite(size)?index(size):0],idx=4*(j*count+i);
         data[idx]=rgb[0];data[idx+1]=rgb[1];data[idx+2]=rgb[2];data[idx+3]=255;
       }
     }
@@ -9459,25 +9478,28 @@ const futuresDesk=(()=>{
     }
     for(const {size,t} of bubbles.values()){
       c.beginPath();c.arc(x(t.ms),y(t.exact),Math.min(16,1.3+Math.sqrt(size)*3),0,Math.PI*2);
-      c.fillStyle=(t.side==='B'?up:down)+'af';c.fill();
+      c.fillStyle=(t.side==='B'?depthInk.buy:depthInk.sell)+'ed';c.fill();
+      c.strokeStyle=depthInk.outline;c.lineWidth=1;c.stroke();
     }
     for(const t of d.liq)if(t.ms>=start&&t.ms<=end)diamond(c,x(t.ms),y(t.price),t);
     c.restore();
     const vmax=Math.max(.001,...Array.from(vol.values(),v=>v[0]+v[1]));
     for(const [i,v] of vol){
       const base=h-20;
-      c.fillStyle=up;c.fillRect(i*6,base,5,-41*v[0]/vmax);
-      c.fillStyle=down;c.fillRect(i*6,base-41*v[0]/vmax,5,-41*v[1]/vmax);
+      c.fillStyle=depthInk.buy;c.fillRect(i*6,base,5,-41*v[0]/vmax);
+      c.fillStyle=depthInk.sell;c.fillRect(i*6,base-41*v[0]/vmax,5,-41*v[1]/vmax);
     }
     for(let j=0;j<n;j++){
       const q=col(last,j);if(!q)continue;
       const p=top-j-.5,len=(edge-stop)*Math.sqrt(q/peak);
-      c.fillStyle=(p>last.mid?down:up)+'bb';c.fillRect(edge-len,y(p+.5),len,Math.max(1,bottom/n-.5));
+      c.fillStyle=(p>last.mid?depthInk.sell:depthInk.buy)+'ad';c.fillRect(edge-len,y(p+.5),len,Math.max(1,bottom/n-.5));
     }
     const stride=range===20?5:range===50?10:20;
     for(let p=Math.ceil((top-n)/stride)*stride;p<top;p+=stride){
       line(c,0,y(p),edge,y(p),'#8ebaca25',true);
-      label(p.toFixed(1),w-5,y(p),'#adc0d5','right');
+      // Reserve the live price badge and keep the outer ticks inside the map.
+      const py=y(p);
+      if(py>=7&&py<=bottom-7&&Math.abs(py-y(last.mid))>=17)label(p.toFixed(1),w-5,py,'#adc0d5','right');
     }
     const steps=Math.max(2,Math.floor(stop/98));
     for(let i=0;i<=steps;i++){
@@ -9500,7 +9522,7 @@ const futuresDesk=(()=>{
       put('mapRead',stamp(t)+' UTC　'+p+' USDT　掛量 '+fmtBTC(size)+' BTC'+text);
     }else{
       const b=d.depth?.bbo;
-      put('mapRead',b?'買一 '+b.B.toFixed(1)+'　賣一 '+b.A.toFixed(1)+'　峰值 '+fmtBTC(peak)+' BTC　·　1 USDT / 格':'最後快照 '+stamp(last.ms)+' UTC');
+      put('mapRead',b?'買一 '+b.B.toFixed(1)+'　賣一 '+b.A.toFixed(1)+'　峰值 '+fmtBTC(peak)+' BTC · 1 USDT/格':'最後快照 '+stamp(last.ms)+' UTC');
     }
   }
   for(const k of ['oi','delta','fund','past'])$(k+'Tab').onclick=()=>{if(closed){showPanes(false);savePanes()}select(k)};
@@ -9566,7 +9588,6 @@ function drawSyncHeat(g,hit){
   const dy=(h-20)/(top-bottom+1),y=p=>(top-p+.5)*dy,x=ms=>g.x(ms/g.span);
   const at=pt=>({p:Math.round(top+.5-pt.y/dy),ms:Math.floor((g.left+pt.x/g.width)*g.span)});
   syncView={at,g};
-  const palette=['#10203a','#153056','#164472','#1a5f93','#217aab','#429ac4','#89afbb','#e0b563','#ffcf68','#fff3b0'];
   const scale=(live?6e8:85)*+$('strength').value;
   const start=Math.max(r.start||0,g.left*g.span),end=Math.min(r.time,g.right*g.span);
   c.save();c.beginPath();c.rect(0,0,edge,h-20);c.clip();
@@ -9578,7 +9599,7 @@ function drawSyncHeat(g,hit){
       const row=rows[i],size=row.b+row.a;if(!size)continue;
       const l=x(Math.max(start,row.ms)),right=x(Math.min(rows[i+1]?.ms??end,end));
       if(right<=l)continue;
-      c.fillStyle=palette[Math.min(9,Math.floor(9*Math.sqrt(size/scale)))];
+      c.fillStyle=depthInk.hex[Math.min(255,Math.round(255*Math.sqrt(size/scale)))];
       c.fillRect(l,y(p)-dy/2,right-l+.18,Math.max(1,dy*.97));
     }
   }
@@ -9587,7 +9608,8 @@ function drawSyncHeat(g,hit){
   for(const t of trades)c.lineTo(x(t.ms),y(t.price));c.stroke();
   for(const t of trades)if(t.qty>=+$('bubble').value){
     c.beginPath();c.arc(x(t.ms),y(t.price),Math.min(10,1+Math.sqrt(t.qty/(live?1e6:1))),0,Math.PI*2);
-    c.fillStyle=(t.side==='B'?green:red)+'c0';c.fill();
+    c.fillStyle=(t.side==='B'?depthInk.buy:depthInk.sell)+'ed';c.fill();
+    c.strokeStyle=depthInk.outline;c.lineWidth=1;c.stroke();
   }
   const m=layers.hover?.m??hit?.m,p=layers.hover?.p??hit?.p;
   const ms=layers.hover?.peerMs??(m==null?null:Math.min(end,(m+.5)*g.span));
