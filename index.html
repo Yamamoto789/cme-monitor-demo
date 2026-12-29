@@ -483,6 +483,11 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 #domAudit summary{margin:3px 0 0}
 #domFlowNow,#domPreview{font:11px/1.5 var(--mono);color:#85caff;white-space:pre-wrap}
 #jointDOM{white-space:pre-line;font-variant-numeric:tabular-nums}
+#levelReport{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.6}
+#levelWatch{font:11px/1.5 var(--mono);color:#ffd08e}
+#levelAudit{border-block:1px solid #2c435d;padding:6px 0;margin:6px 0}
+#levelAudit b{color:#ffcb87}
+#foundEvents button.tested{border-left-color:#f9bb67;background:#2a2830}
 #jointSummary{padding:6px 9px;border-radius:4px;color:#c5e1fb;background:#18344e}
 #jointPeriod{display:none}
 #jointPeriod [aria-pressed=true]{background:#22507b;color:#dfedff}
@@ -600,7 +605,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <nav class="onlySpot" id="spotNav"><span id="feed"></span><span id="lag"></span><small>永續聚合成交 · 足跡與深度按 1 USDT 分組 · 數量為 mBTC</small><button id="reconnect">重新連線</button><button id="disconnect">停止接收</button></nav>
 <div id="pending" role="status" hidden></div><button id="monthRetry" hidden>重試最近 30 日</button>
 <div id="derivBar" hidden>
-<button id="oiTab" aria-pressed="true" title="未平倉量與變化圖">OI 未平倉 <strong id="oiNow">—</strong><small id="oiAt"></small></button>
+<button id="oiTab" aria-pressed="true" title="未平倉量與變化圖">OI 未平倉量 <strong id="oiNow">—</strong><small id="oiAt"></small></button>
 <button id="deltaTab" aria-pressed="false" title="最近兩個已公布的 5 分鐘快照之差">ΔOI · 5m <strong id="oiChange">—</strong><small id="oiPeriod"></small></button>
 <button id="fundTab" aria-pressed="false" title="歷次結算費率">資金費率 <strong id="fundNow">—</strong><small id="fundDue"></small></button>
 <button id="liquidTab" aria-expanded="false" title="本次接收的強平快照明細">強平快照 <strong id="liqSum">—</strong><small id="liqAt"></small></button>
@@ -612,83 +617,92 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <button id="lastDepth">前往最近快照</button><button id="retryDepth" hidden>重試</button><span id="pastStatus"></span>
 </div>
 <dialog id="jointDialog">
-<form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 聯合識別<button>關閉</button></form>
+<form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 聯合驗證<button>關閉</button></form>
 <p id="jointRange"></p>
-<div class="jointFilters"><select id="jointDir" aria-label="方向"><option value="0">雙向</option><option value="1">上行 ↑</option><option value="-1">下行 ↓</option></select>
-<select id="jointSpacing" aria-label="重疊處理"><option value="all">全部事件</option><option value="separate">剔除重疊</option></select>
+<div class="jointFilters"><select id="jointDir" aria-label="方向"><option value="0">雙向</option><option value="1">偏多 ↑</option><option value="-1">偏空 ↓</option></select>
+<select id="jointSpacing" aria-label="重疊處理"><option value="all">全部事件</option><option value="separate">排除重疊</option></select>
 <button id="jointDepth">載入歷史掛量</button><span id="jointStatus"></span></div>
 <div id="jointSummary"></div>
 <section id="domAudit">
-<div class="scanHead"><b>Smart DOM · 本頁觀測</b><button id="domExport" title="匯出所選方向全部聯合事件，含重疊和缺值" disabled>匯出 DOM CSV</button></div>
+<div class="scanHead"><b>Smart DOM · 本頁觀測</b><button id="domExport" title="匯出所選方向的全部聯合事件，含重疊與缺值" disabled>匯出 DOM CSV</button></div>
 <div id="domPreview"></div><div id="jointDOM"></div>
-<details><summary>查看十檔判定規則</summary>
-每根 15m 確認棒收盤前 60 秒，取每側前十檔。上行看買增掛、賣減掛、買方持續掛量、主買消耗，下行相反。單項佔比達 55% 算一票。至少兩票且包含持續或消耗，才標示 DOM 聯合。<br>
-連續可見滿 3 秒後累計掛量 × 時間。減量先抵扣同秒同價對向主動成交，抵扣部分為估計消耗，剩餘為減掛。無法確定撤單或單筆委託身分。預覽箭頭表示較強方向，≈ 表示未達門檻。<br>
-最後一分鐘成交量及主買量須與官方 1m 相符。若 15m 聚合成交不符官方收盤，以官方 K 線更新，逐價缺值保留空白。本頁只比較有完整十檔的聯合事件，含今日，方向與重疊篩選同步。先從對照組剔除重疊，再看其中通過者。等待 45 分鐘後核對收盤。重載清空，歷史分區掛量不補入。</details>
+<div id="levelAudit"><b>支撐與壓力 · 本頁觀測</b><div id="levelReport"></div>
+<details><summary>如何判斷「守住支撐」和「遇壓回落」？</summary>
+偏多看低點，偏空看高點。只用訊號出現前已知的價位。同一根 15m K 線若碰到多個價位，依序選昨日、前 8 小時、前 2 小時的高低點，只算一次。<br>
+檢查這根 K 線第一次進入價位上下 0.05% 的那一分鐘，只計範圍內的成交及每秒最後一張十檔快照。須有完整 60 秒快照、至少 3 秒的買賣中間價落在範圍內，且當分鐘成交量和主買量與官方相符。<br>
+若收盤價比低點高至少 0.01%，且主動賣出或買方掛量佔比達 55%，就視為支撐守住。高點則反過來判斷。這只能提示可能出現吸收，無法辨識個別委託。下一根 K 線還要符合原聯合條件。選「價位反應＋DOM」時，再要求確認 K 線的最後一分鐘通過 DOM。<br>
+下方歷史抽查獨立計算。本頁比較只用兩種資料都完整的觸價事件，排除重疊時先篩選共同樣本。</details>
+<details><summary>歷史抽查 · 兩者皆符合的 20 筆有 10 筆同向</summary>
+2026 年每月首日，BTCUSDT 永續 15m，吸收門檻 12%。75 筆中有 2 筆沒有觸價，8 筆在價位附近的掛單樣本不足，3 筆成交量不符。其餘 62 筆按確認收盤後 45 分鐘的走勢比較。<br>
+原有聯合訊號有 32/62 筆同向。加上 DOM 為 17/32，加上價位反應為 18/40，兩者皆符合為 10/20。最後一組均值 +9.73 bp，中位數 −3.35 bp，未扣交易成本。資料取自 Binance K 線和 Tardis 逐筆成交、逐價快照。小樣本看不出穩定改善。</details></div>
+<details><summary>十檔判定規則</summary>
+取每根 15m 確認 K 線收盤前 60 秒、買賣各前十檔。偏多看買方增掛、賣方減掛、買方持續掛量、主買消耗賣單，偏空相反。單項佔比達 55% 算一票。至少兩票，且包含持續或消耗，才標為 DOM 聯合。<br>
+「持續」為掛單連續可見滿 3 秒後，累計的掛量 × 時間。掛量減少時，先扣除同秒同價的對向主動成交，扣除部分估為「消耗」，其餘為「減掛」，無法確認是否撤單，也無法辨識單筆委託。預覽箭頭指向較強的一方，≈ 表示未達門檻。<br>
+最後一分鐘的成交量與主買量須和官方 1m 相符。若 15m 聚合成交與官方收盤資料不符，改用官方 K 線，缺少的逐價資料留空。這裡只比較十檔資料完整的聯合事件，包含今日，並套用上方的方向與重疊篩選。先從對照組排除重疊，再看其中通過 DOM 的事件，滿 45 分鐘後核對收盤。重新載入頁面會清空，不以歷史分區掛量補值。</details>
 <details><summary>歷史抽查 · 12 個交易日，未見穩定改善</summary>
-2026 年每月 1 日 UTC，Binance BTCUSDT 永續 15m，吸收門檻 12%。每日前一天暖機，僅看當日形成且可評估的事件。Tardis 逐價快照取前十檔，75 筆末分鐘成交均與 Binance 核對相符。<br>
-原聯合 41/75 同向（54.7%），45 分鐘均值 +5.76 bp。加 DOM 後 20/36 同向（55.6%），均值 +6.90 bp。先剔除重疊後為 36/68 與 18/34，同為 52.9%。未扣成本。若另排除整根 15m 成交不符的 3 筆，則為 41/72 與 20/35。<br>
-每 100 ms 取最後一張快照，起點分別平移 0、20、40、60、80 ms，同向率介於 51.5% 至 63.6%。此為固定樣本的取樣敏感度測試，與即時聚合推送有差異。</details>
+2026 年每月 1 日 UTC，Binance BTCUSDT 永續 15m，吸收門檻 12%。每個交易日以前一天資料暖機，只看當日形成且可評估的事件。Tardis 逐價快照取前十檔，75 筆末分鐘成交均與 Binance 核對相符。<br>
+原聯合 41/75 同向（54.7%），45 分鐘均值 +5.76 bp。加入 DOM 後 20/36 同向（55.6%），均值 +6.90 bp。先排除重疊則為 36/68 與 18/34，同為 52.9%。未扣成本。若另排除整根 15m 成交不符的 3 筆，則為 41/72 與 20/35。<br>
+每 100 ms 取最後一張快照，起點分別平移 0、20、40、60、80 ms，同向率介於 51.5% 至 63.6%。這是固定樣本的取樣敏感度測試，和即時聚合推送有差異。</details>
 </section>
 <div id="jointPeriod"><button data-period="late" aria-pressed="true">後段</button><button data-period="early" aria-pressed="false">前段</button></div>
 <div class="jointTable" data-period="late"><table><thead><tr><th>篩選條件</th><th colspan="3">前段 · 約 ⅔</th><th colspan="3">後段 · 約 ⅓</th></tr><tr><th>同向 / 總數</th><th>筆數</th><th>同向率</th><th>均值 bp</th><th>筆數</th><th>同向率</th><th>均值 bp</th></tr></thead><tbody id="jointResults"></tbody></table></div>
-<p><span class="jointCaution">橙色表示少於 30 筆。</span>比較起點統一為原訊號下一根 15m 收盤，觀察再過 45 分鐘的方向和平均變動。1 bp = 0.01%。平盤算未符合。未扣成本，小樣本和正均值都不能證明有交易優勢。</p>
-<details><summary>如何判定聯合訊號和對照組</summary>
-<p>假突破、背離、吸收候選同根同向合併，方向衝突排除。下一根收盤須往訊號方向移動。聯合再要求至少一項證據。</p>
-<ol><li>原訊號同向至少兩種。</li><li>原 K 棒測試昨日或前 8 小時高低點（容許 5 bp），收回該價位內側。</li><li>確認棒同向 Delta 佔成交量至少 10%。</li></ol>
-<p>OI 比較確認收盤前 5 與 20 分鐘的快照。掛量取原 K 棒 ±0.2% 的買賣累積深度，至少 24 次快照，同向一側佔比達 55%。兩者各自與有資料的聯合樣本比較。歷史掛量為事後核對，未發布不補值，不參與主圖即時標記。</p>
-<p>前 32 根用於建立高低點，首日無昨高低。剔除跨段事件。剔除重疊時，每列、每段獨立保留最早事件，45 分鐘內不重複。後段為時間切分，並非未來實盤。CSV 包含所有可評估事件和篩選欄位。</p></details>
+<p><span class="jointCaution">橙色表示少於 30 筆。</span>統一從原訊號下一根 15m 收盤起算，看 45 分鐘後的方向與平均變動。1 bp = 0.01%。平盤不算同向。未扣成本，樣本少或均值為正，都不能證明有交易優勢。</p>
+<details><summary>聯合訊號與對照組的判定方式</summary>
+<p>同一根 K 線上同向的假突破、背離、吸收候選合併計算，方向衝突則排除。下一根收盤須往訊號方向移動，且至少符合以下一項，才算聯合。</p>
+<ol><li>同向原訊號至少兩種。</li><li>原訊號 K 線測試昨日或前 8 小時高低點（容許 5 bp），並收回該價位內側。</li><li>確認 K 線的同向 Delta 至少佔成交量 10%。</li></ol>
+<p>OI 比較確認收盤前 5 與 20 分鐘的快照。掛量取原訊號 K 線期間 ±0.2% 的買賣累積深度，至少 24 次快照，同向一側佔比須達 55%。兩者各自與有資料的聯合樣本比較。歷史掛量僅供事後核對，尚未發布的不補值，也不影響主圖即時標記。</p>
+<p>前 32 根用來建立高低點，首日沒有昨日高低點。跨越前後段的事件不計。選「排除重疊」時，每列、每段各自保留最早的事件，45 分鐘內不重複。後段只是按時間切分，並非未來實盤。CSV 包含所有可評估事件與篩選欄位。</p></details>
 <button id="jointExport">匯出全部事件 CSV</button></dialog>
 <dialog id="signalDialog">
 <form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 訊號驗證<button>關閉</button></form>
 <p id="checkRange"></p>
 <table><thead><tr><th>訊號方向</th><th>符合 / 全部</th><th>符合率</th><th>基準</th><th>均值 bp</th></tr></thead><tbody id="checkResults"></tbody></table>
-<p>↑ 看上行，↓ 看下行。比較訊號收盤與 45 分鐘後收盤，平盤算未符合。基準為相同日期所有可比較的 15m K 線沿該方向變動的比例。</p>
-<p>只用圖表截止時刻之前的完整 UTC 日，最多 30 日。均值為方向調整後的價格變動，1 bp = 0.01%。事件可能重疊，未扣交易成本。這是樣本內統計，不能驗證真實吸收或保證未來效果。</p>
-<button id="signalCSV">下載每筆驗證 CSV</button>
+<p>↑ 為偏多，↓ 為偏空。比較訊號收盤與 45 分鐘後收盤，平盤不算符合。基準為同期所有可比較的 15m K 線中，往該方向變動的比例。</p>
+<p>只用圖表截止時間之前的完整 UTC 日，最多 30 日。均值為按訊號方向換算的價格變動，1 bp = 0.01%。事件可能重疊，未扣交易成本。這是樣本內統計，不能證明真有吸收，也不保證未來表現。</p>
+<button id="signalCSV">匯出逐筆驗證 CSV</button>
 </dialog>
 <div id="scanTools" hidden>
 <label>觸及範圍 ± <input id="scanBps" type="number" min="1" max="100" step="1" value="3"> bp</label>
-<label>大額成交 ≥ <input id="scanSize" type="number" min="0.01" step="any" value="5"> BTC</label>
+<label>大單成交 ≥ <input id="scanSize" type="number" min="0.01" step="any" value="5"> BTC</label>
 <label>掛單牆 ≥ <input id="scanWall" type="number" min="0.01" step="any" value="10"> BTC</label>
 <label>吸收候選 |Δ| ≥ <input id="scanDelta" type="number" min="1" max="100" value="12"> %</label>
 <button id="scanReset">重設</button></div>
-<form id="levelEntry" hidden><label>新增自訂價位 <input id="customPrice" required type="number" min="0.1" max="10000000" step="0.1" placeholder="USDT"></label><button>加入</button><button type="button" id="dropCustom">清除自訂</button></form>
+<form id="levelEntry" hidden><label>自訂價位 <input id="customPrice" required type="number" min="0.1" max="10000000" step="0.1" placeholder="USDT"></label><button>加入</button><button type="button" id="dropCustom">清除自訂</button></form>
 <div class="layout" id="layout">
-<aside id="scanRail" hidden aria-label="主圖識別圖層"></aside>
+<aside id="scanRail" hidden aria-label="主圖圖層"></aside>
 <aside id="scanPanel" hidden>
 <section id="levelPanel">
-<div class="scanHead"><span>關鍵位分析</span><button id="holdLevel" aria-pressed="false">固定</button></div>
+<div class="scanHead"><span>關鍵價位</span><button id="holdLevel" aria-pressed="false">固定</button></div>
 <select id="levelList" aria-label="選取關鍵價位"></select>
 <div id="levelStats"></div>
-<div class="scanHead"><span>識別事件</span><button id="signalAudit">驗證 15m</button><small id="eventPeriod"></small></div>
-<div id="jointTools"><select id="jointMode" aria-label="15m 聯合識別顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="dom">只看 DOM 聯合</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
+<div class="scanHead"><span>主圖事件</span><button id="signalAudit">15m 驗證</button><small id="eventPeriod"></small></div>
+<div id="jointTools"><select id="jointMode" aria-label="15m 聯合訊號顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="dom">只看 DOM 聯合</option><option value="level">只看價位反應</option><option value="both">價位反應＋DOM</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
 <section id="nearBook"><div class="scanHead"><button id="domLaunch" aria-expanded="false" aria-controls="domPanel">Smart DOM ↗</button><small id="bookSpread"></small></div>
 <div id="nearRows"></div></section>
 <section id="domPanel" hidden>
-<div class="scanHead"><button id="domBack">← 關鍵位</button><span>Smart DOM · BTC</span><button id="domAccess">未校驗 · 10 檔</button></div>
+<div class="scanHead"><button id="domBack">← 關鍵價位</button><span>Smart DOM · BTC</span><button id="domAccess">未校驗 · 10 檔</button></div>
 <div id="domConfig">
 <label>每側<select id="domCount"><option value="10">10 檔</option><option disabled value="20">20 檔</option><option disabled value="50">50 檔</option><option disabled value="100">100 檔</option></select></label>
 <label>每格<select id="domGroup"><option>0.1</option><option>0.5</option><option>1</option><option>2</option><option>5</option><option>10</option></select></label>
-<label>大額 ≥<input id="domLarge" type="number" min="0.001" step="any" value="10" aria-label="大額 BTC"></label>
+<label>大額 ≥<input id="domLarge" type="number" min="0.001" step="any" value="10" aria-label="大額掛單門檻（BTC）"></label>
 <button id="domRecenter">置中</button>
 </div>
 <div class="scanHead"><small id="domClock"></small><small id="domTotals"></small></div>
 <div id="domBalance"></div>
 <div id="ladderWrap">
 <div class="domLine domTitle"><span>持續</span><span>增 5s</span><span>減 5s</span><span>買掛</span><b>USDT</b><span>賣掛</span><span>主賣</span><span>主買</span><span>Δ</span></div>
-<div id="domRows" aria-label="買賣價梯"></div></div>
-<div id="domFlowNow"></div>
+<div id="domRows" aria-label="買賣掛單價梯"></div></div>
+<div id="domFlowNow"></div><div id="levelWatch"></div>
 <div id="domHint"></div>
 <div id="domFoot"><span id="domTape"></span><button id="domZero">歸零</button></div>
 </section></aside>
 <dialog id="domInfo"><form method="dialog" class="scanHead">Smart DOM · 本機校驗<button>關閉</button></form>
-<p>公開版每側 10 個原始價格檔，先截取再合併。每格以 USDT 計，合併後列數會變少。主圖熱度仍取公開深度。</p>
-<p>使用本機專案的「開啟 Smart DOM.command」，在終端機隱藏輸入 Binance 唯讀 API Key，通過後可選每側 20、50、100 檔。Key 僅直送 Binance 校驗行情讀取權，網頁不收金鑰。不需要 API Secret。請勿提供交易或提現權限。</p>
-<p>增減為 5 秒內可見掛量變動，減量可能包含成交。持續時間取格內可見最久的同側價位，無法識別個別委託。主買與主賣自本段連線或歸零起累計，Δ 為主買減主賣。切換檔數、資料斷流時重新觀察。</p>
-<p>此處固定顯示即時盤口，回看歷史時亦然。點價位會在主圖固定該價位，不會下單。</p></dialog>
+<p>公開版每側顯示 10 檔原始報價，先取檔位再按每格合併，合併後列數會變少。每格單位為 USDT。主圖熱度仍使用公開深度。</p>
+<p>使用本機專案的「開啟 Smart DOM.command」，在終端機輸入 Binance 唯讀 API Key（輸入時不顯示），通過後可選每側 20、50 或 100 檔。Key 只會直接送往 Binance 校驗行情讀取權，網頁不接收金鑰。不需要 API Secret，請勿使用具交易或提現權限的 Key。</p>
+<p>增減為 5 秒內的可見掛量變動，減量可能包含成交。持續時間取格內可見最久的價位，無法辨識個別委託。主買與主賣從本次連線或歸零後開始累計，Δ 為主買減主賣。切換檔數或資料中斷後，會重新計算掛量變動與持續時間。</p>
+<p>這裡一律顯示即時盤口，回看歷史時也一樣。點價位只會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
 <span id="liqKey" title="低掛量 → 高掛量"></span>
@@ -880,7 +894,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <div class="right">
 <section><div class="head spread"><h2>Smart DOM</h2><div class="row"><label>變化<select id="look"><option value="5000">5 秒</option><option value="30000" selected>30 秒</option><option value="60000">60 秒</option></select></label><button id="center">居中</button></div></div>
 <div class="scroll"><table id="dom"></table></div>
-<div id="flowstats"></div><div id="domHint" class="hint"></div></section>
+<div id="flowstats"></div><div id="replayDomHint" class="hint"></div></section>
 <section><div class="head spread"><h2>成交帶</h2><select id="tapeMode" aria-label="成交聚合方式"><option value="raw">原始逐筆</option><option value="0">同毫秒聚合</option><option value="100">100 ms 聚合</option><option value="250">250 ms 聚合</option></select><select id="filter" aria-label="最低成交量"></select></div><div class="scroll" id="tapeBox"><table id="tape"></table></div><div class="hint" hidden id="tapeNote">依第一筆時間合併連續同向成交，先聚合再篩量。每列可能包含多張委託。</div></section>
 <section><div class="head spread"><h2 id="queueTitle">逐單掛量</h2><button id="follow">跟隨買一</button></div><div id="queue"></div><div id="details"></div></section>
 <section><div class="head spread"><h2 id="watchTitle">大額掛單</h2><div class="row"><label>最小量<select id="wall"></select></label><label>範圍<select id="range"><option>10</option><option selected>32</option><option>80</option></select></label></div></div>
@@ -889,9 +903,9 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <footer id="status"></footer></main>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
-<p><strong>合併主圖</strong>　點左側的圖層、右軸標籤或右側選單。橙綠色帶是最近 48 小時內已收盤 1m 成交額按每分鐘均價分組的密集區估計，僅從第一次觀測起畫出。藍色是本次接收的真實深度，右緣短條是現時掛量。逐價明細齊備後才列 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖及判定依回放游標，向左平移只改變可視範圍。</p>
-<p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段要有左右各兩根已收盤 K 線確認。假突破為刺穿前 8 根極值再收回，背離為創新高低但 CVD 未跟隨，吸收候選為放量、主動方向和收盤位置相反且達 Delta 門檻。大額按聚合成交計，掛單牆須連續觀測至少 3 秒。這些是規則標記，不代表逐單身分。自訂價位、門檻和固定選擇只在本次看盤有效。</p>
-<p><strong>歷史反應</strong>　用已載入的已收盤 15m K 線，前收盤在範圍外、當根觸及才計一次。再過 3 根收在另一側算穿越，退回原側算守住，區間內為未定。觀察窗不重疊。百分比只計方向相同且結果明確的樣本，至少 5 次才顯示。是事後統計，並非預測機率。</p>
+<p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。橙綠色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。藍色是本次連線收到的真實深度，右緣短條是目前掛量。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
+<p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
+<p><strong>歷史反應</strong>　使用已載入且已收盤的 15m K 線。前一根收在範圍外、當根觸及，才計一次。觸及後第 3 根收在另一側算穿越，回到原側算守住，仍在範圍內為未定。觀察區間不重疊。百分比只計同側且結果明確的樣本，至少 5 次才顯示。這是事後統計，並非預測機率。</p>
 <p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，顏色依可視掛量相對強度變化。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
 <p><strong>30 日＋即時</strong>　先載入已收盤 K 線，使用 Binance USDⓈ-M 永續合約成交價，按聚合成交 ID 銜接歷史與即時，同價同方向的成交可能合併。盤中依聚合組數計算，15 分鐘收盤核對後採官方成交筆數。連線中斷時保留畫面並重新補數。暫停或倒帶仍接收最新成交，按「回到即時」恢復跟隨。「停止接收」會關閉串流。沒有逐單委託或錄製。</p>
 <p><strong>Binance 最近 30 日</strong>　依 Binance 的 UTC 時間及已公布的 BTCUSDT 逐筆日檔決定範圍。先載入官方 K 線與主動買賣量，逐筆檔核對完成後再展開足跡、VRVP 與 CVD 高低點。超過兩天請按「載入可視逐筆」，整月可能超過 1 GB。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
@@ -5608,14 +5622,14 @@ function dayNav(book){
   $('daySummary').textContent=d.symbol+' · '+dateUtc(d.dayMs)+' UTC · '+num(d.count)+' 筆';
   $('daySelect').replaceChildren(...d.pages.map((p,i)=>new Option(stamp(p.start)+' – '+stamp(p.end)+' · '+num(p.count)+' 筆',i)));
   if(l2){
-    $('domHint').textContent='L2 逐批更新 · 雙邊各 25 檔 · 點買價或賣價查看持續時間和掛量變化';
+    $('replayDomHint').textContent='L2 逐批更新 · 雙邊各 25 檔 · 點買價或賣價查看持續時間和掛量變化';
     $('watchHint').textContent='達門檻並持續指定時間的附近價位。L2 無逐委託 ID。';
     $('queueTitle').textContent='價位追蹤';
     $('watchTitle').textContent='活躍流動性牆';
   }else if(depth){
-    $('domHint').textContent='Tardis · 每秒第一張可用快照，超過 2.5 秒失效。掛量變化無法區分成交及撤單。';
+    $('replayDomHint').textContent='Tardis · 每秒第一張可用快照，超過 2.5 秒失效。掛量變化無法區分成交及撤單。';
     $('watchHint').textContent='只統計當前雙邊各 25 檔，不含逐委託 ID。';
-  }else $('domHint').textContent='只有整日成交。可於歷史逐筆加入同日的 Tardis 深度檔。';
+  }else $('replayDomHint').textContent='只有整日成交。可於歷史逐筆加入同日的 Tardis 深度檔。';
 }
 function daySeek(ms){
   if(!dayActive()||!Number.isFinite(ms))return;
@@ -6035,6 +6049,7 @@ function applyOfficialBars(book,bars,minutes){
     q.priorCount+=count;q.priorVolume+=volume;q.priorCvd+=delta;
     if(q.min!=null){q.min+=delta;q.max+=delta}
     if(!official)continue;
+    levelFlow.close(book,q,official,minutes);
     q.domVerified=verifyDomMinute(q.tape,ms+QUARTER,minutes.get(ms+QUARTER-60000));
     count+=official.count-q.count;
     volume+=official.volume-q.volume;
@@ -6089,7 +6104,7 @@ function startContinuous(book){
       try{
         const [bars,minutes]=await Promise.all([
           recentQuarters(start,end,signal),
-          recentApi('klines?symbol=BTCUSDT&interval=1m&startTime='+(end-60000)+'&endTime='+(end-1)+'&limit=1',signal)
+          recentApi('klines?symbol=BTCUSDT&interval=1m&startTime='+(end-QUARTER)+'&endTime='+(end-1)+'&limit=15',signal)
             .then(rows=>new Map(rows.map(row=>[row[0],row]))).catch(()=>new Map())
         ]);
         signal.throwIfAborted();
@@ -6214,18 +6229,18 @@ function identifyBars(bars,threshold){
       const k=dir===1?'low':'high',ref=prior.reduce((a,c)=>dir*(c[k]-a[k])<=0?c:a);
       const beyond=dir*(b[k]-ref[k])<0;
       if(beyond&&b.close>Math.min(...prior.map(t=>t.low))&&b.close<Math.max(...prior.map(t=>t.high)))
-        event(b,'假突破',dir,ref[k],'刺穿前 8 根'+(dir===1?'最低':'最高')+'價，收盤回到區間內');
+        event(b,'假突破',dir,ref[k],(dir===1?'跌破前 8 根低點':'突破前 8 根高點')+'，收盤回到區間內');
       if(beyond&&dir*(b.cvd-ref.cvd)>0)
-        event(b,'背離',dir,b[k],'價格創 8 根新'+(dir===1?'低':'高')+'，收盤 CVD 未同步');
+        event(b,'背離',dir,b[k],'價格創 8 根新'+(dir===1?'低':'高')+'，收盤 CVD 未跟隨');
       if(b.volume>=avg&&b.volume>0&&-dir*b.delta/b.volume>=threshold/100&&
          b.high>b.low&&dir*(b.close-(b.high+b.low)/2)>=(b.high-b.low)*.15)
-        event(b,'吸收候選',dir,b[k],'量達前 8 根均量，Δ 佔比 '+(100*b.delta/b.volume).toFixed(1)+'%，收盤靠近反向端');
+        event(b,'吸收候選',dir,b[k],'量達前 8 根均量，Δ 佔比 '+(100*b.delta/b.volume).toFixed(1)+'%，收在 K 線'+(dir===1?'上':'下')+'半部');
     }
   }
   const n=Math.min(14,tr.length);
   const atr=n?tr.slice(-n).reduce((a,b)=>a+b,0)/n:0;
   const move=bars.length>8?bars.at(-1).close-bars.at(-9).close:null;
-  return {turns,events,atr,trend:move==null?'待樣本':move>atr?'上行':move< -atr?'下行':'盤整'};
+  return {turns,events,atr,trend:move==null?'資料不足':move>atr?'上漲':move< -atr?'下跌':'盤整'};
 }
 const recognition=(()=>{
   const red='#ff7c83',green='#54d69d',blue='#75bcff',gold='#ffc37d';
@@ -6235,15 +6250,15 @@ const recognition=(()=>{
   const settings={scanBps:3,scanSize:5,scanWall:10,scanDelta:12};
   let state;
   const tools=[
-    ['levels','關鍵位','M3 5H16 M3 12H21 M3 19H13 M18 3V7 M15 17V21'],
+    ['levels','價位','M3 5H16 M3 12H21 M3 19H13 M18 3V7 M15 17V21'],
     ['prefs','門檻','M3 7H21 M3 17H21 M8 4V10 M16 14V20'],
-    ['add','加價位','M12 4V20 M4 12H20'],
+    ['add','自訂','M12 4V20 M4 12H20'],
     ['swing','波段','M2 18L8 7L13 15L19 4L22 11'],
     ['events','事件','M5 21V3H19L15 8L19 13H5'],
-    ['trades','大額','M14 10A5 5 0 1 1 4 10A5 5 0 1 1 14 10 M20 17A3 3 0 1 1 14 17A3 3 0 1 1 20 17'],
+    ['trades','大單','M14 10A5 5 0 1 1 4 10A5 5 0 1 1 14 10 M20 17A3 3 0 1 1 14 17A3 3 0 1 1 20 17'],
     ['walls','掛單','M3 4H20V7H3Z M3 11H15V14H3Z M3 18H10V21H3Z'],
     ['liqs','強平','M5 5L19 19 M19 5L5 19'],
-    ['zones','密集帶','M3 5H21V9H3Z M3 14H21V19H3Z'],
+    ['zones','密集區','M3 5H21V9H3Z M3 14H21V19H3Z'],
     ['foot','足跡','M4 3H20V21H4Z M12 3V21 M4 9H20 M4 15H20']
   ];
   const rail=$('scanRail');
@@ -6267,7 +6282,7 @@ const recognition=(()=>{
   function setLevel(l,fixed=true){
     if(!l)fixed=false;
     state.selected=l&&fixed&&l.id!=='自訂'?{...l,at:state.cache?.end??state.d.book.time}:l;state.fixed=fixed;
-    $('holdLevel').textContent=fixed?'解除固定':'固定';
+    $('holdLevel').textContent=fixed?'取消固定':'固定';
     $('holdLevel').setAttribute('aria-pressed',fixed);
   }
   function mode(show){
@@ -6286,7 +6301,7 @@ const recognition=(()=>{
     }
     for(const k in settings)$(k).value=settings[k];
     $('jointMode').value='all';setLevel(null,false);mode(true);smartDOM.open(d);
-    $('nearRows').textContent='等待永續合約深度…';$('bookSpread').textContent='';
+    $('nearRows').textContent='等待永續深度…';$('bookSpread').textContent='';
   }
   function close(){
     if(!state)return;
@@ -6394,12 +6409,12 @@ const recognition=(()=>{
         add(tag+'L',desc+'低點',Math.min(...period.map(q=>q.low)),desc+'完整 UTC 時段最低成交價',until);
       }
     }
-    for(const t of turns.slice(-8).reverse())add(t.dir===1?'低點':'高點',t.dir===1?'波段低點':'波段高點',t.price,'左右各兩根收盤後確認的局部轉折',(t.known+1)*g.span-1);
+    for(const t of turns.slice(-8).reverse())add(t.dir===1?'低點':'高點',t.dir===1?'波段低點':'波段高點',t.price,'左右各兩根 K 線收盤後確認的轉折',(t.known+1)*g.span-1);
     const dist=layers.dist;
     if(dist?.total){
-      for(const [k,name] of [['poc','成交量控制點'],['vah','價值區上緣'],['val','價值區下緣']])add(k.toUpperCase(),name,dist[k],'已核對的可視區逐價成交分佈');
+      for(const [k,name] of [['poc','POC 最大量價位'],['vah','VAH 價值區上緣'],['val','VAL 價值區下緣']])add(k.toUpperCase(),name,dist[k],'依可視區逐價成交計算，資料已核對');
       const peaks=[...dist.levels].filter(([p,t])=>t.volume>=dist.max*.5&&p!==dist.poc&&t.volume>(dist.levels.get(p-g.grid)?.volume||0)&&t.volume>=(dist.levels.get(p+g.grid)?.volume||0));
-      for(const [p] of peaks.sort((a,b)=>b[1].volume-a[1].volume).slice(0,4))add('HVN','高量節點',p,'局部成交峰值達 POC 成交量一半');
+      for(const [p] of peaks.sort((a,b)=>b[1].volume-a[1].volume).slice(0,4))add('HVN','HVN 高量節點',p,'局部量峰，至少為 POC 成交量的一半');
     }
     const buckets=new Map(),size=Math.max(1,Math.round((atr||50)/10));
     for(const t of s.mins.values()){
@@ -6411,22 +6426,22 @@ const recognition=(()=>{
     for(const z of [...buckets.values()].sort((a,b)=>b.volume-a.volume)){
       if(z.n<2||zones.some(a=>Math.abs(a.p-z.p)<size*2))continue;
       zones.push(z);
-      if(enabled('zones'))add('密集','成交密集帶',z.p,'1m 均價分組估計 · 每格 '+size+' USDT · '+z.n+' 根共 '+amt(z.volume),z.ms);
+      if(enabled('zones'))add('密集','成交密集區',z.p,'按 1m 均價估算 · 每格 '+size+' USDT · '+z.n+' 根共 '+amt(z.volume),z.ms);
       if(zones.length>=8)break;
     }
     const walls=latest&&enabled('walls')?s.walls:[];
-    for(const t of walls)add('掛單',t.dir===1?'持續買牆':'持續賣牆',t.price,(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同一美元格連續 '+((t.ms-t.start)/1000).toFixed(1)+' 秒達門檻',t.start);
-    for(const p of s.custom)add('自訂','自訂價位',p,'本次看盤手動加入的價位');
+    for(const t of walls)add('掛單',t.dir===1?'買單牆':'賣單牆',t.price,(t.dir===1?'買單 ':'賣單 ')+fmtSize(t.size)+' BTC · 1 USDT 格內連續達標 '+((t.ms-t.start)/1000).toFixed(1)+' 秒',t.start);
+    for(const p of s.custom)add('自訂','自訂價位',p,'手動加入，僅本次看盤有效');
     let active=events.filter(e=>e.m>=g.from);
     if(enabled('events')===false)active.length=0;
     if(enabled('trades'))for(const t of d.trades){
       if(t.ms<g.bounds[0]||t.ms>end||t.qty/1e8<s.config.scanSize)continue;
-      active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.side==='B'?'大買':'大賣',dir:t.side==='B'?1:-1,price:t.exact,why:'主動聚合成交 '+fmtSize(t.qty/1e8)+' BTC'});
+      active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.side==='B'?'大買':'大賣',dir:t.side==='B'?1:-1,price:t.exact,why:(t.side==='B'?'主動買 ':'主動賣 ')+fmtSize(t.qty/1e8)+' BTC · 聚合成交'});
     }
-    if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'已接收強平快照 '+amt(t.usd)});
-    if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同側取樣至少 3 秒'});
+    if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'強平快照 '+amt(t.usd)});
+    if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:(t.dir===1?'買單 ':'賣單 ')+fmtSize(t.size)+' BTC · 連續達標至少 3 秒'});
     const joint=jointFlow.events(d,g,end,s.config.scanDelta);
-    if(g.span===QUARTER&&['only','dom'].includes($('jointMode').value))active=[];
+    if(g.span===QUARTER&&['only','dom','level','both'].includes($('jointMode').value))active=[];
     active.sort((a,b)=>(b.ms??(b.m+1)*g.span-1)-(a.ms??(a.m+1)*g.span-1));
     active=joint.reverse().concat(active);
     const nearest=list.slice().sort((a,b)=>Math.abs(a.p-last)-Math.abs(b.p-last));
@@ -6454,7 +6469,7 @@ const recognition=(()=>{
       vp.restore();
       label('1m 均價估算',w/2,g.bottom+14,gold,'center',10,w-4);
       label('VRVP 待補',w/2,g.bottom+36,'#a9bfd3','center',10,w-4);
-      vpCanvas.setAttribute('aria-label','已取得的 1 分鐘均價分組成交額估算，待逐筆');
+      vpCanvas.setAttribute('aria-label','依 1 分鐘均價估算的成交額分佈，等待逐筆資料');
     }
     rail.querySelector('[data-layer=foot]').setAttribute('aria-pressed',!g.compact);
     const {edge,bottom,x,y}=g;
@@ -6517,6 +6532,16 @@ const recognition=(()=>{
       for(const t of a.turns)c.lineTo(g.x(t.m+.5),g.y(t.price));
       c.stroke();c.restore();
     }
+    if(g.span===QUARTER&&enabled('levels')){
+      c.save();c.setLineDash([3,3]);c.strokeStyle='#f9bb67bd';
+      for(const e of a.events){
+        if(!e.reaction)continue;
+        const y=g.y(e.reaction.price),left=Math.max(0,g.x(e.reaction.at/g.span)),right=g.x(e.m+.5);
+        if(y<0||y>g.bottom||right<=left||right>g.edge)continue;
+        c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.lineTo(right,g.y(e.price));c.stroke();
+      }
+      c.restore();
+    }
     const placed=[];
     for(const e of a.events){
       const px=g.x(e.m+.5),py=g.y(e.price),large=e.name==='大買'||e.name==='大賣';
@@ -6533,12 +6558,12 @@ const recognition=(()=>{
       placed.push({x:l,y:top,w});
       c.beginPath();c.moveTo(px,py);c.lineTo(px-4,py+7*e.dir);c.lineTo(px+4,py+7*e.dir);c.fill();
       c.fillStyle=e.joint?'#263e64':'#090f1be8';c.fillRect(l,top,w,16);
-      if(e.joint){c.strokeStyle='#87bcff';c.strokeRect(l+.5,top+.5,w-1,15)}
+      if(e.joint){c.strokeStyle=e.reaction?'#f9bb67':'#87bcff';c.strokeRect(l+.5,top+.5,w-1,15)}
       c.fillStyle=color;c.textAlign='center';c.font='600 10px sans-serif';c.fillText(e.name,l+w/2,top+8);
       s.hits.push({x:l,y:top,w,h:16,event:e});
     }
     c.save();c.fillStyle='#99adc8';c.font='10px sans-serif';c.textAlign='left';
-    const note=[enabled('zones')&&a.zones.length?'橙綠 · 1m 成交估計':'',enabled('walls')&&a.walls.length?'藍 · 持續掛單':''].filter(Boolean).join('    ');
+    const note=[enabled('zones')&&a.zones.length?'橙綠 · 1m 密集區估算':'',enabled('walls')&&a.walls.length?'藍 · 掛單牆':''].filter(Boolean).join('    ');
     if(note&&g.compact&&g.edge>320)c.fillText(note,7,11);
     c.restore();
   }
@@ -6579,8 +6604,8 @@ const recognition=(()=>{
     $('levelList').selectedIndex=options.findIndex(v=>same(v,l));
     const trend=$('scanTrend');
     trend.textContent=a.trend+' · ATR '+a.atr.toFixed(1);
-    trend.style.color=a.trend==='上行'?green:a.trend==='下行'?red:gold;
-    let html='<div class="scanMuted">等待足夠的收盤資料</div>';
+    trend.style.color=a.trend==='上漲'?green:a.trend==='下跌'?red:gold;
+    let html='<div class="scanMuted">等待更多 K 線收盤</div>';
     if(l&&Number.isFinite(a.last)){
       const tol=l.p*s.config.scanBps/10000;
       let side=a.last>=l.p?1:-1;
@@ -6591,20 +6616,20 @@ const recognition=(()=>{
       const tests=levelReactions(a.rows,l.p,tol),matched=tests.filter(t=>t.side===side&&t.result);
       const n=matched.length,k=matched.filter(t=>t.result<0).length;
       const pct=n>=5?Math.round(100*k/n):null;
-      const role=(side===1?'支撐':'阻力')+(Math.abs(a.last-l.p)<=tol?'測試':'');
+      const role=(Math.abs(a.last-l.p)<=tol?'測試':'')+(side===1?'支撐':'壓力');
       const dist=100*(l.p-a.last)/a.last;
       const distance=Math.abs(dist)<.005?'＜0.01%':(dist>0?'+':'')+dist.toFixed(2)+'%';
       html='<div class="levelPrice">'+price(l.p)+'<b style="color:'+ink(side)+'">'+role+'</b><small>'+distance+'</small></div>'+
         '<div class="evidence">'+l.why+'</div>'+
-        '<div class="levelRow" title="最多回看 30 日。由同側觸及 ±'+s.config.scanBps+' bp 後第 3 根 15m 收盤在對側的比例。排除未定與重疊樣本，至少 5 次才顯示。屬事後統計。">同側歷史穿越率 <strong>'+(pct==null?'樣本不足':pct+'%')+'</strong></div>'+
+        '<div class="levelRow" title="最多回看 30 日。價格從同側觸及 ±'+s.config.scanBps+' bp 範圍後，第 3 根 15m 收在另一側的比例。不計未定與重疊樣本，至少 5 次才顯示。僅為事後統計，並非預測。">同側歷史穿越率 <strong>'+(pct==null?'樣本不足':pct+'%')+'</strong></div>'+
         '<div class="levelMeter" style="background:'+(pct==null?'#293449':'linear-gradient(90deg,#4bb68d '+(100-pct)+'%,#f47a7f '+(100-pct)+'%)')+'"></div>'+
         '<div class="levelRow"><span>守住 '+(n-k)+'</span><span>有效 '+n+' 次</span><span>穿越 '+k+'</span></div>'+
-        '<div class="levelRow"><span>近期 <b style="color:'+green+'">支撐</b> / <b style="color:'+red+'">阻力</b></span><span>15m · 3 根後判定</span></div>'+
-        '<div class="roleTrack">'+tests.slice(-16).map(t=>'<i style="background:'+ink(t.side)+'" title="'+fullUtc(t.ms)+' UTC · '+(t.side===1?'支撐':'阻力')+' · '+(t.result===0?'未定':t.result===1?'守住':'穿越')+'"></i>').join('')+'</div>';
+        '<div class="levelRow"><span>近期 <b style="color:'+green+'">支撐</b> / <b style="color:'+red+'">壓力</b></span><span>15m · 3 根後判定</span></div>'+
+        '<div class="roleTrack">'+tests.slice(-16).map(t=>'<i style="background:'+ink(t.side)+'" title="'+fullUtc(t.ms)+' UTC · '+(t.side===1?'支撐':'壓力')+' · '+(t.result===0?'未定':t.result===1?'守住':'穿越')+'"></i>').join('')+'</div>';
     }
     if(html!==s.stats){$('levelStats').innerHTML=s.stats=html}
-    $('eventPeriod').textContent=g.span===QUARTER?'聯合 '+a.events.filter(t=>t.joint).length+' 筆':'可視 '+a.events.length+' 筆';
-    if(g.span!==QUARTER&&['only','dom'].includes($('jointMode').value))$('jointMode').value='all';
+    $('eventPeriod').textContent=g.span===QUARTER?'聯合 '+a.events.filter(t=>t.joint).length+' 筆':'範圍內 '+a.events.length+' 筆';
+    if(g.span!==QUARTER&&['only','dom','level','both'].includes($('jointMode').value))$('jointMode').value='all';
     const caption=g.span===QUARTER?'聯合＋一般':'聯合限 15m';
     if($('jointMode').options[0].textContent!==caption)$('jointMode').options[0].textContent=caption;
     const recent=a.events.slice(0,50);
@@ -6616,13 +6641,14 @@ const recognition=(()=>{
         const time=e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1;
         const at=g.span===DAY?dateUtc(time).slice(5):stamp(time).slice(0,5);
         button.innerHTML='<span>'+at+'</span><b style="color:'+ink(e.dir)+'">'+e.name+'</b><span>'+price(e.price)+'</span>';
-        if(e.joint)button.className='joined';button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
+        if(e.joint)button.className=e.reaction?'joined tested':'joined';button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
       }));
-      if(!recent.length)$('foundEvents').textContent=$('jointMode').value==='dom'?(domFlow.results.size?'目前視窗無 DOM 聯合 · 僅限本次觀測':'等待完整 60 秒與 15m 收盤 · 僅限本次觀測'):'目前視窗沒有符合門檻的事件';
+      if(!recent.length)$('foundEvents').textContent=['level','both'].includes($('jointMode').value)?
+        '目前沒有符合條件的訊號。只分析開啟本頁後的觸價，下一根 15m K 線收盤後確認。':$('jointMode').value==='dom'?(domFlow.results.size?'目前範圍沒有 DOM 聯合 · 僅計本頁觀測':'需連續觀測收盤前 60 秒，等待 15m 收盤 · 僅計本頁觀測'):'目前範圍沒有符合條件的事件';
     }
   }
   function selectEvent(e,g){
-    setLevel({id:e.name,name:e.name,p:e.price,why:fullUtc(e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1)+' UTC · '+e.why},true);render();
+    setLevel({id:e.name,name:e.reaction?.name||e.name,p:e.reaction?.price??e.price,ms:e.reaction?.at??0,why:fullUtc(e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1)+' UTC · '+e.why},true);render();
   }
   function pick(pt){
     const hit=state.hits.find(h=>pt.x>=h.x&&pt.x<=h.x+h.w&&pt.y>=h.y&&pt.y<=h.y+h.h);
@@ -6637,7 +6663,7 @@ const recognition=(()=>{
     e.preventDefault();if(!state)return;
     const p=+$('customPrice').value;
     if(!state.custom.includes(p))state.custom.push(p);
-    setLevel({id:'自訂',name:'自訂價位',p,why:'本次看盤手動加入的價位'});render();
+    setLevel({id:'自訂',name:'自訂價位',p,why:'手動加入，僅本次看盤有效'});render();
   };
   $('dropCustom').onclick=()=>{state.custom=[];if(state.selected?.id==='自訂')setLevel(null);render()};
   for(const key in settings)$(key).onchange=e=>{
@@ -6659,7 +6685,7 @@ const recognition=(()=>{
   function pinDOM(p){
     state.layers.levels=true;
     rail.querySelector('[data-layer=levels]').setAttribute('aria-pressed','true');
-    setLevel({id:'DOM',name:'即時盤口',p,why:'Smart DOM 點選 · 價格格下緣（USDT）'});
+    setLevel({id:'DOM',name:'即時盤口',p,why:'從盤口選取 · 價格為該格下緣（USDT）'});
     if(fp.g&&(fp.g.y(p)<12||fp.g.y(p)>fp.g.bottom-12))fp.centre=p;
     render();
   }
@@ -6716,6 +6742,117 @@ const signalCheck=(()=>{
     a.download='BTCUSDT-events-'+dateUtc(report.stop-1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
   return {get report(){return report}};
+})();
+
+// Fixed, pre-existing reference prices. All timestamps are exchange time.
+// At most one price per direction and seed, chosen before looking at the tape.
+const levelFlow=(()=>{
+  const seconds=new Map();
+  const second=ms=>Math.floor(ms/1000)*1000;
+  const inside=(x,p)=>Math.abs(x-p)<=p*.0005+1e-9;
+  function references(book,ms,dir){
+    const low=dir===1,extreme=low?'low':'high',suffix=low?'低點':'高點';
+    const day=utcDay(ms),out=[];
+    for(const [name,end,n] of [['昨日',day,96],['前 8 小時',ms,32],['前 2 小時',ms,8]]){
+      let best;
+      for(let k=1;k<=n;k++){
+        const q=book.quarters.get(end-k*QUARTER);
+        if(!q||q.provisional){best=null;break}
+        if(best==null||dir*(q[extreme]-best)<0)best=q[extreme];
+      }
+      if(best>0&&!out.some(t=>t.price===best))out.push({name:name+suffix,price:best,dir});
+    }
+    return out;
+  }
+  function plan(book,ms,bar,dir,minutes){
+    const hit=references(book,ms,dir).find(({price:p})=>bar.low<=p*1.0005&&bar.high>=p*.9995);
+    if(!hit)return {status:'away'};
+    const p=hit.price;
+    for(let at=ms;at<ms+QUARTER;at+=60000){
+      const row=minutes.get(at);
+      if(!row||row[0]!==at||row[6]!==at+59999||!(+row[2]>=+row[3]&&+row[3]>0))break;
+      if(+row[3]<=p*1.0005&&+row[2]>=p*.9995)
+        return {...hit,at,returnBp:dir*(bar.close-p)/p*10000};
+    }
+    return {...hit,status:'missing'};
+  }
+  function measure(target,frames,prints,row){
+    if(target.status)return target;
+    const {at,price:p,dir,returnBp}=target;
+    const missing=reason=>({...target,status:'missing',reason});
+    let volume=0,buy=0,local=0,attack=0;
+    for(const t of prints){
+      if(t.ms<at||t.ms>=at+60000)continue;
+      volume+=t.qty;
+      if(t.side==='B')buy+=t.qty;
+      if(!inside(t.exact,p))continue;
+      local+=t.qty;
+      if(t.side===(dir===1?'A':'B'))attack+=t.qty;
+    }
+    if(!row||row[0]!==at||volume!==Math.round(+row[5]*1e8)||buy!==Math.round(+row[9]*1e8))
+      return missing('成交量未能核對');
+    if(!local)return missing('價位附近沒有成交');
+    let n=0,bid=0,ask=0;
+    for(let ms=at;ms<at+60000;ms+=1000){
+      const levels=frames.get(ms);
+      if(!levels||levels[0].length!==10||levels[1].length!==10)return missing('十檔快照不完整');
+      if(!inside((levels[0][0][0]+levels[1][0][0])/2,p))continue;
+      n++;
+      for(const [px,q] of levels[0])if(inside(px,p))bid+=q;
+      for(const [px,q] of levels[1])if(inside(px,p))ask+=q;
+    }
+    if(n<3||!bid||!ask)return missing('價位附近的掛單樣本不足');
+    const pressure=attack/local,defense=(dir===1?bid:ask)/(bid+ask);
+    const back=returnBp>=1,absorption=pressure>=.55,wall=defense>=.55;
+    return {...target,n,local,pressure,defense,back,absorption,wall,
+      status:back&&(absorption||wall)?'pass':'reject'};
+  }
+  // Keep only the last ten-level observation of each second, in memory.
+  function capture({ms,levels}){
+    const at=second(ms);
+    seconds.set(at,levels);
+    while(seconds.keys().next().value<at-2*QUARTER)seconds.delete(seconds.keys().next().value);
+  }
+  function close(book,q,bar,minutes){
+    q.reactions={};
+    for(const dir of [1,-1]){
+      const t=plan(book,q.ms,bar,dir,minutes);
+      if(t.status)q.reactions[dir]=t;
+      else if(!q.tape)q.reactions[dir]={...t,status:'missing'};
+      else q.reactions[dir]=measure(t,seconds,q.tape.rows(t.at+59999,tradeIndex(q.tape,t.at)),minutes.get(t.at));
+    }
+  }
+  function result(book,t){
+    const q=book.quarters.get(t.seed);
+    if(!q||q.provisional)return {status:'missing'};
+    return q.reactions?.[t.dir]??{status:'missing'};
+  }
+  function describe(z){
+    if(z.status==='away')return '未觸及關鍵價位';
+    const ref=z.name?z.name+' '+z.price.toFixed(1)+' · ':'';
+    if(z.status==='missing')return ref+(z.reason||'缺少觸價時的逐價資料');
+    const up=z.dir===1;
+    const label=!z.back?(up?'未站上低點 1 bp':'未回落至高點下方 1 bp'):z.status==='reject'?'買賣力道未達門檻':
+      [z.absorption&&(up?'疑似承接賣壓':'疑似吸收買盤'),z.wall&&(up?'買方掛量較大':'賣方掛量較大')].filter(Boolean).join('、');
+    return ref+label+' · '+new Date(z.at).toISOString().slice(11,16)+' UTC · '+
+      (up?'主動賣 ':'主動買 ')+(100*z.pressure).toFixed(1)+'% · '+(up?'買':'賣')+'方掛量 '+(100*z.defense).toFixed(1)+'%';
+  }
+  function watch(book,stop,trades){
+    const px=trades.at(-1)?.exact,ms=quarterAt(stop);
+    if(!px)return '';
+    const refs=[...references(book,ms,1),...references(book,ms,-1)];
+    const nearest=refs.sort((a,b)=>Math.abs(a.price-px)-Math.abs(b.price-px))[0];
+    if(!nearest)return '';
+    const {price:p,dir,name}=nearest,caption=name+' '+p.toFixed(1);
+    if(!inside(px,p))return caption+' · 距現價 '+(100*Math.abs(px-p)/px).toFixed(2)+'%';
+    let local=0,attack=0;
+    for(const t of trades)if(t.ms>=stop-60000&&t.ms<stop&&inside(t.exact,p)){
+      local+=t.qty;
+      if(t.side===(dir===1?'A':'B'))attack+=t.qty;
+    }
+    return '正在測試'+caption+(local&&trades[0].ms<=stop-60000?' · 近 60 秒區內主動'+(dir===1?'賣':'買')+' '+(100*attack/local).toFixed(1)+'%':'');
+  }
+  return {references,plan,measure,capture,close,result,describe,watch,clear:()=>seconds.clear()};
 })();
 
 // The same fixed ten levels and exchange-time cutoffs are used in playback and live.
@@ -6788,8 +6925,8 @@ const domFlow=(()=>{
     for(const id of ['domFlowNow','domPreview'])$(id).textContent=message;
   }
   function clear(){
-    frames=[];trades=[];checked=0;
-    status('DOM 60s · 等待連續深度與成交');
+    frames=[];trades=[];checked=0;levelFlow.clear();
+    $('levelWatch').textContent='';status('DOM 60s · 等待掛單與成交同步');
   }
   function reset(){clear();results.clear();first=0;version++}
   function frame(ms,next){
@@ -6797,15 +6934,16 @@ const domFlow=(()=>{
     const last=frames.at(-1)?.ms;
     if(ms<last||ms-last>1500||frames.length>=3000)clear();
     frames.push({ms,levels:['B','A'].map(side=>Array.from(next[side].seen).slice(0,10).map(([p,t])=>[p,t.q]))});
+    levelFlow.capture(frames.at(-1));
   }
   function trade(t){
     if(t.ms<trades.at(-1)?.ms||trades.length>=100000)clear();
     trades.push({ms:t.ms,exact:t.exact,side:t.side,qty:t.qty});
   }
-  function tick(connected){
+  function tick(connected,book){
     const now=Math.min(frames.at(-1)?.ms??0,trades.at(-1)?.ms??0);
     if(!connected||!now||Date.now()-now>5000){
-      status('DOM 60s · 等待連續深度與成交');return;
+      $('levelWatch').textContent='';status('DOM 60s · 等待掛單與成交同步');return;
     }
     const stop=Math.floor(now/1000)*1000;
     if(stop===checked)return;
@@ -6815,6 +6953,7 @@ const domFlow=(()=>{
     const since=Math.max(frames[0].ms+3000,trades[0].ms);
     first||=stop;
     const cutoff=quarterAt(stop);
+    if(book)$('levelWatch').textContent=levelFlow.watch(book,stop,trades);
     if(!results.has(cutoff)&&since<=cutoff-60000){
       const values=measureDom(frames,trades,cutoff);
       if(values){
@@ -6824,7 +6963,7 @@ const domFlow=(()=>{
       }
     }
     const values=since<=stop-60000&&measureDom(frames,trades,stop);
-    if(!values)status('DOM 60s · 收集中 '+Math.max(0,Math.min(60,Math.floor((stop-since)/1000)))+' / 60 秒');
+    if(!values)status('DOM · 已觀測 '+Math.max(0,Math.min(60,Math.floor((stop-since)/1000)))+' / 60 秒');
     else status('即時預覽 60s · '+values.map((x,i)=>domLabels[i]+(x==null?'—':(x>=.55?'↑':x<=.45?'↓':'≈')+Math.floor(Math.max(x,1-x)*100+1e-9)+'%')).join('  '));
     if($('jointDialog').open)jointFlow.domReport();
   }
@@ -6864,7 +7003,7 @@ const jointFlow=(()=>{
       if(touch(edge))levels.push(dir>0?'8h 低':'8h 高');
       if(day?.n===96&&touch(dir>0?day.low:day.high))levels.push(dir>0?'昨低':'昨高');
       const factors=[];
-      if(group.length>1)factors.push('同向共現');
+      if(group.length>1)factors.push('多個同向訊號');
       if(levels.length)factors.push(levels.join('/'));
       if(next.volume>0&&dir*next.delta*10>=next.volume)factors.push('Δ '+(100*next.delta/next.volume).toFixed(1)+'%');
       const confirmed=dir*(next.close-b.close)>0;
@@ -6891,14 +7030,19 @@ const jointFlow=(()=>{
     for(const t of candidates(d.book,quarterAt(end+1),threshold)){
       if(!t.core||t.ms<g.from*QUARTER)continue;
       const grade=gradeDom(verifiedWindow(d.book,t.ms+1),t.dir);
-      if($('jointMode').value==='dom'&&!grade?.pass)continue;
+      const reaction=levelFlow.result(d.book,t),key=reaction.status==='pass';
+      const mode=$('jointMode').value;
+      if((mode==='level'||mode==='both')&&(!key||mode==='both'&&!grade?.pass))continue;
+      if(mode==='dom'&&!grade?.pass)continue;
       const detail=grade?'DOM '+(grade.pass?'通過':'未通過')+' '+grade.names.length+'/4 '+grade.names.join('、'):'DOM 資料不足';
       const {oi,depth}=extra(t,d);
-      const why=t.names.join('＋')+' · 次根收盤確認 · '+t.factors.join('、')+' · '+detail+
-        (oi==null?' · OI 缺值':' · ΔOI '+oi.toFixed(2)+' BTC')+
+      const why=(reaction.name||reaction.status==='away'?levelFlow.describe(reaction)+' · ':'')+
+        t.names.join('＋')+' · 下一根收盤確認 · '+t.factors.join('、')+' · '+detail+
+        (oi==null?'':' · 未平倉量變化 '+oi.toFixed(2)+' BTC')+
         (depth==null?'':' · 歷史掛量差 '+(depth*100).toFixed(1)+'%');
       list.push({m:quarterAt(t.ms)/QUARTER,ms:t.ms,dir:t.dir,price:t.price,joint:true,
-        name:(grade?.pass?'DOM':'聯合')+(t.dir===1?'↑':'↓'),why});
+        name:(key?(grade?.pass?'DOM＋':'')+(t.dir===1?'守住支撐':'遇壓回落'):grade?.pass?'DOM':'聯合')+
+          (t.dir===1?'↑':'↓'),why,reaction:key?reaction:null});
     }
     return list;
   }
@@ -6936,7 +7080,7 @@ const jointFlow=(()=>{
       const values=verifiedWindow(book,t.ms+1),grade=gradeDom(values,t.dir);
       const later=t.ms+3*QUARTER,q=book.quarters.get(quarterAt(later));
       const bp=later<=end&&q&&!q.provisional?10000*t.dir*(q.close-t.price)/t.price:null;
-      rows.push({...t,values,grade,bp});
+      rows.push({...t,values,grade,bp,reaction:levelFlow.result(book,t)});
     }
     return rows;
   }
@@ -6946,19 +7090,39 @@ const jointFlow=(()=>{
     const done=sample.filter(t=>t.bp!=null);
     const summary=list=>{
       const s=stats(list);
-      return s.n?s.hits+'/'+s.n+' 同向 · '+(100*s.hits/s.n).toFixed(1)+'% · 均值 '+s.mean.toFixed(2)+' bp':'尚無已到期事件';
+      if(!s.n)return '尚無可評估的訊號';
+      const sorted=list.map(t=>t.bp).sort((a,b)=>a-b);
+      const mid=(sorted[Math.floor((s.n-1)/2)]+sorted[Math.floor(s.n/2)])/2;
+      return s.hits+'/'+s.n+' 同向 · '+(100*s.hits/s.n).toFixed(1)+'% · 均值 '+s.mean.toFixed(2)+' bp · 中位數 '+mid.toFixed(2)+' bp';
     };
+    const eligible=rows.filter(t=>['pass','reject'].includes(t.reaction.status)&&t.grade);
+    const comparable=select(eligible,$('jointSpacing').value).filter(t=>t.bp!=null);
+    const away=rows.filter(t=>t.reaction.status==='away').length;
+    const level=t=>t.reaction.status==='pass',depth=t=>t.grade.pass;
+    const lines=['未觸及關鍵價位 '+away+' 筆 · 資料不足 '+(rows.length-away-eligible.length)+' 筆 · 資料完整 '+eligible.length+' 筆'];
+    if(comparable.length){
+      for(const [label,list] of [['原聯合訊號',comparable],['加上 DOM',comparable.filter(depth)],
+        ['加上價位反應',comparable.filter(level)],['兩者皆符合',comparable.filter(t=>level(t)&&depth(t))]]){
+        lines.push(label+'　'+(list.length?summary(list):'沒有符合的訊號'));
+      }
+    }else lines.push('下一根 K 線收盤確認訊號，45 分鐘後再看結果。');
+    $('levelReport').textContent=lines.join('\n');
     $('domExport').disabled=!rows.length;
     const n=[...domFlow.results.keys()].filter(ms=>ms<=recognition.result?.end+1).length;
     const checked=[...domFlow.results.keys()].filter(ms=>ms<=recognition.result?.end+1&&verifiedWindow(futuresDesk.data.book,ms)).length;
-    $('jointDOM').textContent='收盤窗核對 '+checked+'/'+n+' 根 · 聯合 '+rows.length+' 筆 · 缺資料 '+(rows.length-covered.length)+(sample.length?' · 通過 '+sample.filter(t=>t.grade.pass).length+'/'+sample.length:'')+' · 待評估 '+(sample.length-done.length)+
-      (done.length?'\n同樣本原聯合　'+summary(done)+'\n其中 DOM 通過　'+summary(done.filter(t=>t.grade.pass)):
-        '\n僅記本頁觀測的收盤窗，滿 45 分鐘後比較。');
+    $('jointDOM').textContent=(n?'已核對 '+checked+' / '+n+' 根 K 線的最後一分鐘':'等待完整的 15m 收盤資料')+
+      (rows.length?' · 聯合訊號 '+rows.length+' 筆 · 資料不足 '+(rows.length-covered.length)+' 筆':'')+
+      (sample.length?' · 符合 DOM '+sample.filter(t=>t.grade.pass).length+' 筆 · 待評估 '+(sample.length-done.length)+' 筆':'')+
+      (done.length?'\n原聯合訊號　'+summary(done)+'\n其中符合 DOM　'+summary(done.filter(t=>t.grade.pass)):
+        '\n只統計開啟本頁後觀測到的收盤資料。');
   }
   $('domExport').onclick=()=>{
-    const csv=['decision_utc,dir,status,bid_add_share,ask_pull_share,bid_hold_share,ask_take_share,aligned,move_45m_bp,threshold_pct',
+    const csv=['decision_utc,dir,status,bid_add_share,ask_pull_share,bid_hold_share,ask_take_share,aligned,move_45m_bp,threshold_pct,level_status,level,level_price,touch_minute_utc,seconds_in_band,volume_btc,attack_share,defense_share,reclaim_bp,reason,both',
       ...sessionRows().map(t=>[new Date(t.ms+1).toISOString(),t.dir,!t.grade?'missing':t.grade.pass?'pass':'reject',
-        ...(t.values||[null,null,null,null]),t.grade?.names.join('|'),t.bp?.toFixed(6),recognition.threshold].join(','))].join('\r\n');
+        ...(t.values||[null,null,null,null]),t.grade?.names.join('|'),t.bp?.toFixed(6),recognition.threshold,t.reaction.status,t.reaction.name,t.reaction.price,
+        t.reaction.at?new Date(t.reaction.at).toISOString():'',t.reaction.n,t.reaction.local?t.reaction.local/1e8:'',
+        t.reaction.pressure,t.reaction.defense,t.reaction.returnBp,t.reaction.reason,
+        t.grade&&['pass','reject'].includes(t.reaction.status)?+(t.grade.pass&&t.reaction.status==='pass'):''].join(','))].join('\r\n');
     const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));
     link.download='BTCUSDT-DOM-session.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
   };
@@ -6973,11 +7137,11 @@ const jointFlow=(()=>{
     const fmt=s=>s.n?(s.mean>0?'+':'')+s.mean.toFixed(2):'—';
     $('jointRange').textContent=dateUtc(start)+' – '+dateUtc(stop-1)+' UTC · 吸收門檻 '+threshold+'% · 後段自 '+dateUtc(split);
     for(const [name,filter] of [
-      ['原訊號延後一根',t=>true],['＋次根確認',t=>t.confirmed],['聯合 ≥ 1 項',t=>t.core],
-      ['聯合 ≥ 2 項',t=>t.core&&t.factors.length>=2],
-      ['聯合且 OI 可用',t=>t.core&&t.oi!=null],['其中 OI 增加',t=>t.core&&t.oi>0],
-      ['聯合且掛量可用',t=>t.core&&t.depth!=null],['其中同向失衡',t=>t.core&&t.dir*t.depth>=.10],
-      ['OI 與掛量皆可用',t=>t.core&&t.depth!=null&&t.oi!=null],
+      ['原訊號（下一根收盤）',t=>true],['下一根收盤確認',t=>t.confirmed],['聯合訊號（至少 1 項）',t=>t.core],
+      ['聯合訊號（至少 2 項）',t=>t.core&&t.factors.length>=2],
+      ['有未平倉量資料',t=>t.core&&t.oi!=null],['其中未平倉量增加',t=>t.core&&t.oi>0],
+      ['有掛量資料',t=>t.core&&t.depth!=null],['其中掛量偏向訊號方向',t=>t.core&&t.dir*t.depth>=.10],
+      ['未平倉量與掛量皆有資料',t=>t.core&&t.depth!=null&&t.oi!=null],
       ['兩項皆符合',t=>t.core&&t.oi>0&&t.dir*t.depth>=.10]
     ]){
       const eligible=all.filter(t=>(!dir||t.dir===dir)&&filter(t));
@@ -6991,14 +7155,14 @@ const jointFlow=(()=>{
     const base=statsBy[0].parts,core=statsBy[2].parts;
     $('jointSummary').textContent=['前段','後段'].map((name,i)=>{
       const a=base[i],b=core[i];
-      if(!b.n)return name+' · 無聯合樣本';
+      if(!b.n)return name+' · 沒有聯合訊號';
       const diff=100*(b.hits/b.n-a.hits/a.n);
       return name+' · '+a.n+' → '+b.n+' 筆，同向率 '+(diff>0?'+':'')+diff.toFixed(1)+' 個百分點';
     }).join('　｜　');
     const s=pastDepth.data;
-    $('jointDepth').textContent=s.busy?'核對中 '+s.days.size+' 日':s.days.size>=30?'已核對 30 日':s.errors.size?'重試掛量缺檔':'載入歷史掛量';
+    $('jointDepth').textContent=s.busy?'核對中 '+s.days.size+' 日':s.days.size>=30?'已核對 30 日':s.errors.size?'重試缺少的日期':'載入歷史掛量';
     $('jointDepth').disabled=s.busy||s.days.size>=30;
-    $('jointStatus').textContent='OI '+futuresDesk.data.oi.size+' 筆 · 掛量 '+s.days.size+' 日'+(s.errors.size?' · '+s.errors.size+' 日缺檔 '+dateUtc([...s.errors.keys()][0]):'');
+    $('jointStatus').textContent='OI '+futuresDesk.data.oi.size+' 筆 · 掛量 '+s.days.size+' 日'+(s.errors.size?' · '+s.errors.size+' 日缺資料，最早為 '+dateUtc([...s.errors.keys()][0]):'');
     $('jointExport').disabled=!all.length;
   }
   function open(){
@@ -7194,21 +7358,21 @@ const smartDOM=(()=>{
   let book=null,depth=null,tape,selected=null,previous,changes,stamp,anchor,updated;
   function resetTape(resetFlow=true){
     if(resetFlow)domFlow.clear();
-    $('domTape').textContent='等待即時成交同步';
+    $('domTape').textContent='等待成交同步';
     tape={levels:new Map(),buy:0,sell:0,id:0,since:0};
   }
   function clear(){
     domFlow.clear();
     depth=null;previous=null;changes=[];stamp=0;anchor=true;updated=0;
     $('domRows').replaceChildren();$('domTotals').textContent='等待深度同步';
-    $('domHint').textContent='同步後顯示買賣雙側掛量';$('domClock').textContent='—';
+    $('domHint').textContent='同步後顯示買賣掛量';$('domClock').textContent='—';
     $('domBalance').textContent='';$('domBalance').style.background='';
   }
   function privileges(){
     for(const o of $('domCount').options)o.disabled=+o.value>cap();
     if(+$('domCount').value>cap())$('domCount').value='10';
     $('domAccess').textContent=local()?'本機已校驗':'未校驗 · 10 檔';
-    $('domAccess').title=local()?'校驗到期 '+fullUtc(deadline)+' UTC':'查看本機校驗說明';
+    $('domAccess').title=local()?'校驗有效至 '+fullUtc(deadline)+' UTC':'查看本機校驗方式';
   }
   function close(){
     document.body.classList.remove('domOpen');$('domPanel').hidden=true;
@@ -7300,8 +7464,8 @@ const smartDOM=(()=>{
     balance.style.background='linear-gradient(90deg,#19483e '+share+'%,#552a36 '+share+'%)';
     balance.innerHTML='<span>買 '+fmt(sum.B)+' · '+share+'%</span><span>賣 '+fmt(sum.A)+' · '+(100-share)+'%</span>';
     $('domClock').textContent=stampUtc(stamp)+' UTC · 價差 '+price(depth.bbo.A-depth.bbo.B);
-    $('domTotals').textContent='5s 淨掛　買 '+signed(net.B)+'　賣 '+signed(net.A);
-    $('domTape').textContent=book.book.connected&&tape.since?'自 '+stampUtc(tape.since)+'　主買 '+fmt(tape.buy)+'　主賣 '+fmt(tape.sell)+'　Σ '+fmt(tape.buy+tape.sell)+'　Δ '+signed(tape.buy-tape.sell):'等待即時成交同步';
+    $('domTotals').textContent='5s 掛量淨變　買 '+signed(net.B)+'　賣 '+signed(net.A);
+    $('domTape').textContent=book.book.connected&&tape.since?'自 '+stampUtc(tape.since)+'　主買 '+fmt(tape.buy)+'　主賣 '+fmt(tape.sell)+'　Σ '+fmt(tape.buy+tape.sell)+'　Δ '+signed(tape.buy-tape.sell):'等待成交同步';
     const bar=(q,bid)=>'<span class="'+(bid?'domBid':'domAsk')+(q>=heavy?' domBig':'')+'" style="--bar:'+100*q/Math.max(peak,1)+'%">'+fmt(q)+'</span>';
     const container=$('domRows'),best=bucket(depth.bbo.B,step)/10;
     while(container.children.length>rows.length)container.lastChild.remove();
@@ -7320,7 +7484,7 @@ const smartDOM=(()=>{
       if(el._prior!==html)el.innerHTML=el._prior=html;
     });
     const t=rows.find(r=>r.p===selected);
-    $('domHint').textContent=selected==null?'點價位固定主圖 · 金色為大額掛單':price(selected)+(t?'　掛量 '+fmt(t.B+t.A)+'　成交 '+(showTrades?fmt(t.buy+t.sell):'—')+'　5s 淨掛 '+signed(t.plus-t.minus):' · 已離開目前檔位');
+    $('domHint').textContent=selected==null?'點價位可固定到主圖 · 金色為大額掛單':price(selected)+(t?'　掛量 '+fmt(t.B+t.A)+'　成交 '+(showTrades?fmt(t.buy+t.sell):'—')+'　5s 淨變 '+signed(t.plus-t.minus):' · 已超出顯示檔位');
     if(anchor&&container.clientHeight){
       const line=container.querySelector('.domMid');
       if(line)container.scrollTop=line.offsetTop-container.clientHeight/2;
@@ -7349,7 +7513,7 @@ const smartDOM=(()=>{
     if(+$('domCount').value>cap()){privileges();clear()}
     if(!local()&&$('domAccess').textContent!=='未校驗 · 10 檔')privileges();
     if(previous&&Date.now()-stamp>3000)clear();
-    domFlow.tick(book.book.connected);
+    domFlow.tick(book.book.connected,book.book);
     if(expanded())paint();
   }
   return {open,close,capture,trade,clear,resetTape,tick,ladder,cap};
@@ -8875,7 +9039,7 @@ function config(){
   $('queueTitle').textContent=live?'價位深度':'逐單掛量 · MBO';
   $('watchTitle').textContent=live?'大額價位':'大額掛單';
   $('watchHint').textContent=live?'每列為一個價位桶的可見總量，無個別訂單 ID。':'依目前剩餘量排序。點選追蹤 ID，≥ 表示初始快照已存在。範圍以買一為中心，單位 Tick。';
-  $('domHint').textContent=onlineActive()?'歷史逐筆僅含成交，沒有委託簿深度。':archived?'掛量為約每秒一幀的取樣。± 為相鄰有效快照的淨變化。':live?'± 為區間內每次更新的桶淨變化，包含成交。末欄為兩側總量。':'± 已扣除可配對成交，其餘減量包含撤單、改量及移價。點價位追蹤。';
+  $('replayDomHint').textContent=onlineActive()?'歷史逐筆僅含成交，沒有委託簿深度。':archived?'掛量為約每秒一幀的取樣。± 為相鄰有效快照的淨變化。':live?'± 為區間內每次更新的桶淨變化，包含成交。末欄為兩側總量。':'± 已扣除可配對成交，其餘減量包含撤單、改量及移價。點價位追蹤。';
   for(const [id,def] of [['bubble',live?10:5],['min',live?1:5],['filter',0],['wall',live?100:10]]){
     const values=live?[1,5,10,20,50,100,500,1000]:[1,3,5,10,15,20,30,50];
     if(id!=='min')values.unshift(0);
