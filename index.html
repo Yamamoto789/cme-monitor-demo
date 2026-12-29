@@ -490,6 +490,57 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
   #jointDialog [data-period=early] :is(tbody tr,thead tr:nth-child(2))>:nth-child(n+5){display:none}
   #jointDialog :is(th,td){padding:4px 2px}
 }
+#domLaunch,#domAccess{background:#193755;color:#8cd2ff;border-color:#2d5071}
+#domLaunch:hover,#domAccess:hover{background:#20517d}
+body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467px,36vw,610px)}
+.domOpen #levelPanel,.domOpen #nearBook{display:none}
+.unified #scanPanel #domPanel{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden;background:#0c1624}
+#domPanel .scanHead{gap:7px;flex-wrap:wrap}
+#domPanel .scanHead small{font-size:10px}
+#domConfig,#domConfig label,#domFoot,#domBalance{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#domConfig{flex-wrap:wrap}
+#domConfig label,#domConfig :is(select,button,input){font-size:11px}
+#domLarge{width:58px;padding:4px 5px;font:11px var(--mono);color:#f4c47d;background:#101b2c;border:1px solid #314862;border-radius:4px}
+#domBalance,#domHint,#domFoot{font:11px/1.45 var(--mono);color:#b7cce0}
+#domBalance{border-radius:4px;padding:4px 7px;color:#eee;min-height:22px}
+#domHint{color:#f5c27f}
+#domFoot{border-top:1px solid #23394f;padding-top:6px}
+#domFoot button{flex-shrink:0}
+#ladderWrap{flex:1;min-height:80px;overflow-x:auto;display:flex;flex-direction:column}
+#domRows{min-width:438px;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:thin;flex:1}
+#domPanel .domLine{display:grid;grid-template-columns:.76fr 1fr 1fr 1.1fr 1.35fr 1.1fr 1fr 1fr 1.08fr;text-align:right;align-items:center;gap:0;width:100%;font:clamp(10px,.75vw,12px)/23px var(--mono);padding:0;border:none;border-radius:0;border-bottom:1px solid #182739;background:#0f1a29;color:#afc2d7}
+#domPanel .domLine>*{padding:0 3px;white-space:nowrap;overflow:hidden}
+#domPanel .domLine b{background:#1b2a40;color:#ebf4ff;text-align:center}
+#domPanel .domLine.domTitle{min-width:438px;color:#8ba8c5;background:#152336;font-size:10px}
+#domPanel .domLine.domMid{border-top:1px dashed #70cff9}
+#domPanel .domLine.domSelected,#domPanel button.domLine:hover{background:#243956}
+#domPanel .domSelected b{background:#92cfff;color:#09182a}
+.domBid{color:#66dfba;background:linear-gradient(to left,#135248 var(--bar),transparent var(--bar))}
+.domAsk{color:#ff8999;background:linear-gradient(to right,#663040 var(--bar),transparent var(--bar))}
+.domUp{color:#55cfa9}
+.domDown{color:#f08291}
+.domBig{color:#ffd383;font-weight:bold;box-shadow:inset 0 0 0 1px #eaa95699}
+#domInfo{max-width:min(450px,95vw);background:#111c2e;border:1px solid #344a62;border-radius:10px;color:#dce8f7;font:13px/1.65 sans-serif}
+#domInfo::backdrop{background:#050a14aa}
+#domInfo p{margin:12px 0 0}
+@media(max-width:1000px){.unified.domOpen #scanPanel{display:flex}.unified #scanPanel #domPanel{flex:none;height:680px}}
+@media(max-width:500px){#domPanel .domLine,#domPanel .domLine.domTitle,#domRows{min-width:422px}}
+#nearRows{max-height:clamp(127px,19vh,226px);overflow:auto;scrollbar-width:thin}
+#nearRows .bookPair{cursor:pointer}
+#nearRows .bookPair:hover{background:#203451}
+#nearRows .bookRatio{position:sticky;top:0}
+#domConfig #domLarge{width:56px;min-width:0}
+#domPanel .domLine>*{padding-inline:1px}
+#domPanel .domLine{grid-template-columns:.63fr 1fr 1fr 1.06fr 1.32fr 1.06fr 1fr 1fr 1.14fr}
+@media(max-width:500px){
+  #domPanel .domLine,#domPanel .domLine.domTitle,#domRows{min-width:337px;font-size:9px}
+  #domPanel .domLine{line-height:22px}
+  #domConfig{gap:3px}
+}
+@media(min-width:1001px) and (max-height:780px){
+  #domPanel .domLine{line-height:17px}
+  #domPanel #domRows{scrollbar-width:thin}
+}
 
 </style>
 <main>
@@ -598,8 +649,29 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 <div id="jointTools"><select id="jointMode" aria-label="15m 聯合識別顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
-<section id="nearBook"><div class="scanHead"><span>即時盤口</span><small id="bookSpread"></small></div>
-<div id="nearRows"></div></section></aside>
+<section id="nearBook"><div class="scanHead"><button id="domLaunch" aria-expanded="false" aria-controls="domPanel">Smart DOM ↗</button><small id="bookSpread"></small></div>
+<div id="nearRows"></div></section>
+<section id="domPanel" hidden>
+<div class="scanHead"><button id="domBack">← 關鍵位</button><span>Smart DOM · BTC</span><button id="domAccess">未校驗 · 10 檔</button></div>
+<div id="domConfig">
+<label>每側<select id="domCount"><option value="10">10 檔</option><option disabled value="20">20 檔</option><option disabled value="50">50 檔</option><option disabled value="100">100 檔</option></select></label>
+<label>每格<select id="domGroup"><option>0.1</option><option>0.5</option><option>1</option><option>2</option><option>5</option><option>10</option></select></label>
+<label>大額 ≥<input id="domLarge" type="number" min="0.001" step="any" value="10" aria-label="大額 BTC"></label>
+<button id="domRecenter">置中</button>
+</div>
+<div class="scanHead"><small id="domClock"></small><small id="domTotals"></small></div>
+<div id="domBalance"></div>
+<div id="ladderWrap">
+<div class="domLine domTitle"><span>持續</span><span>增 5s</span><span>減 5s</span><span>買掛</span><b>USDT</b><span>賣掛</span><span>主賣</span><span>主買</span><span>Δ</span></div>
+<div id="domRows" aria-label="買賣價梯"></div></div>
+<div id="domHint"></div>
+<div id="domFoot"><span id="domTape"></span><button id="domZero">歸零</button></div>
+</section></aside>
+<dialog id="domInfo"><form method="dialog" class="scanHead">Smart DOM · 本機校驗<button>關閉</button></form>
+<p>公開版每側 10 個原始價格檔，先截取再合併。每格以 USDT 計，合併後列數會變少。主圖熱度仍取公開深度。</p>
+<p>使用本機專案的「開啟 Smart DOM.command」，在終端機隱藏輸入 Binance 唯讀 API Key，通過後可選每側 20、50、100 檔。Key 僅直送 Binance 校驗行情讀取權，網頁不收金鑰。不需要 API Secret。請勿提供交易或提現權限。</p>
+<p>增減為 5 秒內可見掛量變動，減量可能包含成交。持續時間取格內可見最久的同側價位，無法識別個別委託。主買與主賣自本段連線或歸零起累計，Δ 為主買減主賣。切換檔數、資料斷流時重新觀察。</p>
+<p>此處固定顯示即時盤口，回看歷史時亦然。點價位會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
 <span id="liqKey" title="低掛量 → 高掛量"></span>
@@ -5951,7 +6023,7 @@ function startContinuous(book){
     state('連線中…');
     function fail(message){
       if(current!==session||closed)return;
-      cleanup();
+      cleanup();smartDOM.resetTape();
       const delay=Math.min(30000,1500*2**Math.min(5,attempt++));
       state(message+' · 等待重連');
       retry=setTimeout(run,delay);
@@ -6170,28 +6242,28 @@ const recognition=(()=>{
       b.setAttribute('aria-pressed',state.layers[k]=!['prefs','add','foot'].includes(k));
     }
     for(const k in settings)$(k).value=settings[k];
-    $('jointMode').value='all';setLevel(null,false);mode(true);
+    $('jointMode').value='all';setLevel(null,false);mode(true);smartDOM.open(d);
     $('nearRows').textContent='等待永續合約深度…';$('bookSpread').textContent='';
   }
   function close(){
     if(!state)return;
-    jointFlow.reset();mode(false);state=null;
+    smartDOM.close();jointFlow.reset();mode(false);state=null;
   }
   function stopped(){if(state){state.bookHTML=null;state.walls=[];orderBook(null);render()}}
   function orderBook(b){
     const el=$('nearRows');
     if(!b){el.textContent='即時深度未連線';$('bookSpread').textContent='';return}
-    const bids=[...b.raw.B].sort((a,z)=>z[0]-a[0]).slice(0,5);
-    const asks=[...b.raw.A].sort((a,z)=>a[0]-z[0]).slice(0,5);
+    const bids=[...b.raw.B].sort((a,z)=>z[0]-a[0]).slice(0,10);
+    const asks=[...b.raw.A].sort((a,z)=>a[0]-z[0]).slice(0,10);
     if(!bids.length||!asks.length)return;
     const total=rows=>rows.reduce((v,[p,q])=>v+p*q,0);
     const bid=Math.round(100*total(bids)/(total(bids)+total(asks)));
-    $('bookSpread').textContent='價差 '+(asks[0][0]-bids[0][0]).toFixed(1);
+    $('bookSpread').textContent='10 檔 · 價差 '+(asks[0][0]-bids[0][0]).toFixed(1);
     let html='<div class="bookRatio" style="background:linear-gradient(90deg,#22503f '+bid+'%,#572b36 '+bid+'%)"><b>買 '+bid+'%</b><b>賣 '+(100-bid)+'%</b></div>';
     const peak=Math.max(...bids.concat(asks).map(a=>a[1]));
     for(let i=0;i<Math.min(bids.length,asks.length);i++){
       const [p,q]=bids[i],[a,v]=asks[i];
-      html+='<div class="bookPair"><i>'+amt(p*q/1e8)+'</i><i style="color:'+green+';background:linear-gradient(to left,#194034 '+100*q/peak+'%,transparent 0)">'+price(p)+'</i><i style="color:'+red+';background:linear-gradient(to right,#452a39 '+100*v/peak+'%,transparent 0)">'+price(a)+'</i><i>'+amt(a*v/1e8)+'</i></div>';
+      html+='<div class="bookPair" data-bid="'+p+'" data-ask="'+a+'"><i>'+amt(p*q/1e8)+'</i><i style="color:'+green+';background:linear-gradient(to left,#194034 '+100*q/peak+'%,transparent 0)">'+price(p)+'</i><i style="color:'+red+';background:linear-gradient(to right,#452a39 '+100*v/peak+'%,transparent 0)">'+price(a)+'</i><i>'+amt(a*v/1e8)+'</i></div>';
     }
     if(html!==state.bookHTML)el.innerHTML=state.bookHTML=html;
   }
@@ -6536,7 +6608,19 @@ const recognition=(()=>{
     for(const k in settings)$(k).value=state.config[k]=settings[k];
     render();
   };
-  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,redraw:render,get threshold(){return state.config.scanDelta},get result(){return state?.cache}};
+  $('nearRows').onclick=e=>{
+    const row=e.target.closest('.bookPair');
+    if(!row||!state)return;
+    pinDOM(+(e.clientX<row.getBoundingClientRect().left+row.clientWidth/2?row.dataset.bid:row.dataset.ask));
+  };
+  function pinDOM(p){
+    state.layers.levels=true;
+    rail.querySelector('[data-layer=levels]').setAttribute('aria-pressed','true');
+    setLevel({id:'DOM',name:'即時盤口',p,why:'Smart DOM 點選 · 價格格下緣（USDT）'});
+    if(fp.g&&(fp.g.y(p)<12||fp.g.y(p)>fp.g.bottom-12))fp.centre=p;
+    render();
+  }
+  return {pinDOM,open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,redraw:render,get threshold(){return state.config.scanDelta},get result(){return state?.cache}};
 })();
 
 // Descriptive event study. Only use completed UTC sessions behind the chart cursor.
@@ -6895,6 +6979,180 @@ const pastDepth=(()=>{
   return {open,close,start,stop,chart,get data(){return state}};
 })();
 
+// USD-M depth analysis. Never read credentials in this document.
+// The launcher substitutes only a deadline in a private local copy.
+const smartDOM=(()=>{
+  const deadline=0; /* LOCAL_DOM_DEADLINE */
+  const local=()=>location.protocol==='file:'&&Date.now()<deadline;
+  const cap=()=>local()?100:10;
+  const expanded=()=>document.body.classList.contains('domOpen');
+  const price=p=>p.toFixed(1);
+  const fmt=q=>q?(q/1e8).toFixed(3):'·';
+  const signed=q=>q>0?'+'+fmt(q):fmt(q);
+  const age=ms=>ms>=60000?Math.floor(ms/60000)+'m':Math.floor(ms/1000)+'s';
+  const bucket=(p,step)=>Math.floor(Math.round(p*10)/step)*step;
+  let book=null,depth=null,tape,selected=null,previous,changes,stamp,anchor,updated;
+  function resetTape(){
+    $('domTape').textContent='等待即時成交同步';
+    tape={levels:new Map(),buy:0,sell:0,id:0,since:0};
+  }
+  function clear(){
+    depth=null;previous=null;changes=[];stamp=0;anchor=true;updated=0;
+    $('domRows').replaceChildren();$('domTotals').textContent='等待深度同步';
+    $('domHint').textContent='同步後顯示買賣雙側掛量';$('domClock').textContent='—';
+    $('domBalance').textContent='';$('domBalance').style.background='';
+  }
+  function privileges(){
+    for(const o of $('domCount').options)o.disabled=+o.value>cap();
+    if(+$('domCount').value>cap())$('domCount').value='10';
+    $('domAccess').textContent=local()?'本機已校驗':'未校驗 · 10 檔';
+    $('domAccess').title=local()?'校驗到期 '+fullUtc(deadline)+' UTC':'查看本機校驗說明';
+  }
+  function close(){
+    document.body.classList.remove('domOpen');$('domPanel').hidden=true;
+    $('domLaunch').setAttribute('aria-expanded','false');
+    $('domInfo').close();clear();resetTape();selected=book=null;
+  }
+  function open(d){
+    close();book=d;privileges();$('domCount').value=local()?'20':'10';
+    if(local())toggle(true);
+  }
+  function toggle(show){
+    document.body.classList.toggle('domOpen',show);
+    $('domPanel').hidden=!show;$('domLaunch').setAttribute('aria-expanded',show);
+    anchor=true;privileges();if(show){paint(true);if(innerWidth<=1000)$('domPanel').scrollIntoView({block:'nearest'})}
+  }
+  function trade(d,t){
+    if(book!==d||t.id<=tape.id)return;
+    if(tape.id&&t.id!==tape.id+1)resetTape();
+    tape.id=t.id;tape.since||=t.ms;
+    const row=tape.levels.get(t.exact)||{buy:0,sell:0};
+    const key=t.side==='B'?'buy':'sell';
+    row[key]+=t.qty;tape[key]+=t.qty;tape.levels.set(t.exact,row);
+  }
+  function capture(d,b,ms){
+    if(d!==book)return;
+    if(depth!==b||ms<stamp||ms-stamp>3000)clear();
+    depth=b;stamp=ms;
+    if(+$('domCount').value>cap()){privileges();previous=null;changes=[];anchor=true}
+    const count=Math.min(cap(),+$('domCount').value||10);
+    if(b.raw.B.size<count||b.raw.A.size<count){clear();return}
+    const next={};
+    for(const side of ['B','A']){
+      const raw=b.raw[side],prior=previous?.[side],bid=side==='B';
+      const levels=[...raw].sort((a,b)=>bid?b[0]-a[0]:a[0]-b[0]).slice(0,count);
+      const seen=new Map();
+      const boundary=prior?.edge;
+      for(const [p,q] of levels){
+        const old=prior?.seen.get(p);
+        seen.set(p,{q,since:old?.since??ms});
+        // Crossing the visible rank boundary alone is not an addition.
+        if(old||prior&&(bid?p>=boundary:p<=boundary)){
+          const diff=q-(old?.q||0);
+          if(diff)changes.push({ms,p,side,diff});
+        }
+      }
+      if(prior)for(const [p,row] of prior.seen){
+        if(!seen.has(p)&&!raw.has(p))changes.push({ms,p,side,diff:-row.q});
+      }
+      next[side]={seen,edge:levels.at(-1)?.[0]};
+    }
+    previous=next;
+    while(changes.length&&changes[0].ms<=ms-5000)changes.shift();
+    if(expanded()&&!d.split&&ms-updated>=180)paint();
+  }
+  function ladder(){
+    if(!previous||!depth)return null;
+    const step=Math.round(+$('domGroup').value*10);
+    const groups=new Map(),net={B:0,A:0},sum={B:0,A:0};
+    let peak=0;
+    for(const side of ['B','A']){
+      for(const [p,t] of previous[side].seen){
+        const k=bucket(p,step);
+        const row=groups.get(k)||{p:k/10,B:0,A:0,plus:0,minus:0,since:stamp,buy:0,sell:0};
+        row[side]+=t.q;
+        row.since=Math.min(row.since,t.since);sum[side]+=t.q;
+        peak=Math.max(peak,row[side]);groups.set(k,row);
+      }
+    }
+    for(const t of changes){
+      net[t.side]+=t.diff;
+      const row=groups.get(bucket(t.p,step));
+      if(row)row[t.diff>0?'plus':'minus']+=Math.abs(t.diff);
+    }
+    for(const [p,t] of tape.levels){
+      const row=groups.get(bucket(p,step));
+      if(row){row.buy+=t.buy;row.sell+=t.sell}
+    }
+    return {rows:[...groups.values()].sort((a,b)=>b.p-a.p),step,peak,net,sum};
+  }
+  function paint(force=false){
+    if(!expanded()||!book)return;
+    if(+$('domCount').value>cap()){privileges();clear();return}
+    if(!depth||!previous||Date.now()-stamp>3000){if(previous)clear();return}
+    if(!force&&updated===stamp)return;
+    updated=stamp;
+    const {rows,peak,step,net,sum}=ladder();
+    const share=Math.round(100*sum.B/(sum.B+sum.A));
+    const heavy=Math.max(.001,+$('domLarge').value||10)*1e8;
+    const balance=$('domBalance');
+    balance.style.background='linear-gradient(90deg,#19483e '+share+'%,#552a36 '+share+'%)';
+    balance.innerHTML='<span>買 '+fmt(sum.B)+' · '+share+'%</span><span>賣 '+fmt(sum.A)+' · '+(100-share)+'%</span>';
+    $('domClock').textContent=stampUtc(stamp)+' UTC · 價差 '+price(depth.bbo.A-depth.bbo.B);
+    $('domTotals').textContent='5s 淨掛　買 '+signed(net.B)+'　賣 '+signed(net.A);
+    $('domTape').textContent=book.book.connected&&tape.since?'自 '+stampUtc(tape.since)+'　主買 '+fmt(tape.buy)+'　主賣 '+fmt(tape.sell)+'　Σ '+fmt(tape.buy+tape.sell)+'　Δ '+signed(tape.buy-tape.sell):'等待即時成交同步';
+    const bar=(q,bid)=>'<span class="'+(bid?'domBid':'domAsk')+(q>=heavy?' domBig':'')+'" style="--bar:'+100*q/Math.max(peak,1)+'%">'+fmt(q)+'</span>';
+    const container=$('domRows'),best=bucket(depth.bbo.B,step)/10;
+    while(container.children.length>rows.length)container.lastChild.remove();
+    const showTrades=book.book.connected;
+    rows.forEach((t,i)=>{
+      let el=container.children[i];
+      if(!el){el=document.createElement('button');container.append(el)}
+      const delta=t.buy-t.sell;
+      el.className='domLine'+(t.p===best?' domMid':'')+(t.p===selected?' domSelected':'');
+      el.dataset.price=t.p;
+      el.title=price(t.p)+(step>1?' ～ '+price(t.p+(step-1)/10):'')+' USDT · 累計成交 '+(showTrades?fmt(t.buy+t.sell):'—')+' BTC';
+      const html='<span>'+age(stamp-t.since)+'</span><span class="domUp">'+fmt(t.plus)+'</span><span class="domDown">'+fmt(t.minus)+'</span>'+
+        bar(t.B,true)+'<b>'+price(t.p)+'</b>'+bar(t.A,false)+
+        '<span class="domDown">'+(showTrades?fmt(t.sell):'—')+'</span><span class="domUp">'+(showTrades?fmt(t.buy):'—')+'</span>'+
+        '<span class="'+(delta>0?'domUp':delta<0?'domDown':'')+'">'+(showTrades?signed(delta):'—')+'</span>';
+      if(el._prior!==html)el.innerHTML=el._prior=html;
+    });
+    const t=rows.find(r=>r.p===selected);
+    $('domHint').textContent=selected==null?'點價位固定主圖 · 金色為大額掛單':price(selected)+(t?'　掛量 '+fmt(t.B+t.A)+'　成交 '+(showTrades?fmt(t.buy+t.sell):'—')+'　5s 淨掛 '+signed(t.plus-t.minus):' · 已離開目前檔位');
+    if(anchor&&container.clientHeight){
+      const line=container.querySelector('.domMid');
+      if(line)container.scrollTop=line.offsetTop-container.clientHeight/2;
+      anchor=false;
+    }
+  }
+  const stampUtc=ms=>new Date(ms).toISOString().slice(11,19);
+  $('domLaunch').onclick=()=>toggle(true);
+  $('domBack').onclick=()=>toggle(false);
+  $('domAccess').onclick=()=>$('domInfo').showModal();
+  $('domGroup').onchange=()=>{anchor=true;selected=null;paint(true)};
+  $('domCount').onchange=()=>{privileges();clear();selected=null};
+  $('domLarge').onchange=()=>{const el=$('domLarge');if(!el.validity.valid||!(+el.value>0))el.value=10;paint(true)};
+  $('domRecenter').onclick=()=>{anchor=true;paint(true)};
+  $('domZero').onclick=()=>{resetTape();paint(true)};
+  let pressed;
+  $('domRows').onpointerdown=e=>{pressed=e.target.closest('button')?.dataset.price};
+  $('domRows').onclick=e=>{
+    const row=e.target.closest('button');
+    if(!row||!previous||Date.now()-stamp>3000)return;
+    selected=+(e.detail&&pressed?pressed:row.dataset.price);pressed=null;
+    recognition.pinDOM(selected);paint(true);
+  };
+  function tick(){
+    if(!book)return;
+    if(+$('domCount').value>cap()){privileges();clear()}
+    if(!local()&&$('domAccess').textContent!=='未校驗 · 10 檔')privileges();
+    if(previous&&Date.now()-stamp>3000)clear();
+    if(expanded())paint();
+  }
+  return {open,close,capture,trade,clear,resetTape,tick,ladder,cap};
+})();
+
 // BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
 function liquidationPrint(a,symbol='BTCUSDT'){
   const o=a?.o;
@@ -6949,7 +7207,7 @@ const futuresDesk=(()=>{
   }
   function pause(){
     if(!desk)return;
-    pastDepth.stop();active?.abort();active=null;desk.depth=null;desk.listening=false;recognition.stopped();
+    pastDepth.stop();active?.abort();active=null;smartDOM.clear();smartDOM.resetTape();desk.depth=null;desk.listening=false;recognition.stopped();
     put('mapState','已停止');ticker();
   }
   function resume(){
@@ -7042,7 +7300,12 @@ const futuresDesk=(()=>{
     socket('public/ws/btcusdt@depth@100ms',(a,fail)=>{
       if(a.s!==sym||a.e!=='depthUpdate'||!Number.isSafeInteger(a.E)||Math.abs(Date.now()-a.E)>15000)throw Error();
       function accept(book,t){
+        const seq=book.seq;
         book.diff(t,t.E);
+        if(book.frames&&seq!==book.seq){
+          if(book.raw.B.size<100||book.raw.A.size<100)throw Error('深度範圍不足，重新同步');
+          smartDOM.capture(d,book,t.E);
+        }
         if(book.frames&&t.u===book.seq&&(!d.frames.length||t.E-d.frames.at(-1).ms>=450))sample(d,book,t.E);
       }
       if(d.depth){accept(d.depth,a);return}
@@ -7057,8 +7320,8 @@ const futuresDesk=(()=>{
         for(const t of pending)accept(b,t);
         pending=[];d.depth=b;
       }).catch(()=>{if(valid()&&generation===token)fail()});
-    },()=>{generation++;pending=[];loading=false;d.depth=null},8000);
-    repeat(()=>{ticker();heat();recognition.update(d)},500);
+    },()=>{generation++;pending=[];loading=false;d.depth=null;smartDOM.clear()},8000);
+    repeat(()=>{ticker();heat();recognition.update(d);smartDOM.tick()},500);
   }
   function sample(d,b,ms){
     const mid=(b.bbo.A+b.bbo.B)/2,lo=Math.floor(mid)-125,levels=new Float32Array(251),bid=new Float64Array(251),ask=new Float64Array(251);
@@ -7076,7 +7339,7 @@ const futuresDesk=(()=>{
     if(!active||desk?.book!==book)return;
     const a=desk.trades;
     if(a.at(-1)?.id>=t.id)return;
-    a.push(t);
+    a.push(t);smartDOM.trade(desk,t);
     if(a.length>50000||a[0].ms<t.ms-610000){
       let i=Math.max(0,a.length-48000);while(a[i]?.ms<t.ms-600000)i++;a.splice(0,i);
     }
