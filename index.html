@@ -627,6 +627,16 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
   .perpDesk #coreBar :is(button,strong,select){flex-shrink:0;white-space:nowrap}
 }
 
+/* Context controls sit just above the time scale and clear the price axis. */
+#plotNav{position:absolute;display:flex;gap:5px;pointer-events:none}
+#plotNav button{pointer-events:auto;display:flex;align-items:center;gap:4px;min-height:26px;padding:3px 7px;border-radius:6px;border:1px solid #3c5470;color:#d3e8ff;font-size:11px;background:#132236eb;box-shadow:0 2px 6px #060c1755;white-space:nowrap}
+#plotNav #jumpNow{background:#173553f5;color:#95d6ff;border-color:#37658b}
+#plotNav button:hover,#plotNav #jumpNow:hover{background:#285377;color:white}
+#plotNav svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.perpDesk #fpChart{overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.perpDesk #derivChart{touch-action:pan-y}
+@media(pointer:coarse){#plotNav button{min-height:32px;padding:5px 9px}}
+
 </style>
 <main>
 <header>
@@ -872,7 +882,11 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <div id="fpInfo" class="num"></div>
 <div id="plotRow"><canvas id="fpChart" aria-label="成交足跡主圖，左側主動賣，右側主動買。方向鍵平移，加減鍵縮放時間，Home 回到最新" tabindex="0"></canvas>
 <canvas id="vpCanvas" aria-label="側邊成交量分佈與七成價值區"></canvas>
-<canvas id="cursorPlane" aria-hidden="true"></canvas></div>
+<canvas id="cursorPlane" aria-hidden="true"></canvas>
+<div id="plotNav" hidden>
+<button id="fitPrice" hidden title="恢復自動價格軸，保留時間範圍">自動縮放</button>
+<button id="jumpNow" hidden title="回到最新行情，保留縮放比例" aria-label="回到最新行情">最新 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 5 5-5 5m6-10 5 5-5 5"/></svg></button>
+</div></div>
 <div id="paneGrip" role="separator" aria-orientation="horizontal" aria-label="副圖高度" tabindex="0" title="拖曳調整副圖高度，雙擊恢復預設。也可用上下鍵調整。"></div>
 <div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><small id="heatRead"></small></div>
 <canvas id="syncCanvas" aria-label="與主圖同步的歷史深度與成交"></canvas></div>
@@ -1020,6 +1034,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <p><strong>側邊 VP</strong>　預設按可視 K 線計算，包含兩端部分露出的 K 線。藍色為 70% 價值區，金色為 POC，VAH 和 VAL 是區間上下界。滑過側欄可查價位量與 Delta，點擊定位 DOM。選「固定區間」後在主圖左右拖曳，起訖兩根都會計入；方向不限。紫色區持續綁定原時間，按「回到可視區間」解除。</p>
 <p><strong>CVD 副圖</strong>　從取樣起點逐筆累積主動買減主動賣，平移時保留先前累積值。副圖與足跡共用時間軸。滑動查看該根 CVD 開高低收，滾輪縮放時間，拖動同步平移。</p>
 <p><strong>繪圖</strong>　選水平線後點價位，或選矩形拖曳兩個角。畫完回到游標，可拖線或框邊移動、拖矩形角點調整。點邊後按刪除或 Delete，Esc 取消操作。復原可撤銷最近的標記變更。本機瀏覽器可用儲存空間時會自動保存設定和圖形。不同商品獨立，重新開啟會向 Binance 讀取最近 30 日行情。</p>
+<p><strong>永續合約看盤</strong>　水平滑動觸控板平移，滾輪或雙指捏合縮放時間。雙擊右側價格軸可恢復自動縮放，雙擊底部時間軸可重設時間範圍。按 End 或點「最新」回到行情末端，保留 K 線寬度。拖曳 CVD 或 OI 可同步平移主圖，資金費率使用獨立時間軸。</p>
 <p><strong>操作</strong>　圖上滾輪縮放時間，右軸滾輪或上下拖曳縮放價格。拖曳圖面平移，雙擊重設。下方時間軸可左右拖曳縮放。點價位固定 DOM，回放時 Shift 點擊跳至該根結束，最晚只到當前時間。回看時 DOM 仍為目前時刻。切換到其他圖表可查看下方足跡表。</p>
 
 
@@ -2323,6 +2338,7 @@ chart.onwheel=e=>{
 const fpCanvas=$('fpChart');
 const fp={bars:new Map(),g:null,mouse:null,drag:null,beforeClick:null,pendingClick:null,right:null,width:null,centre:null,step:null};
 function resetFootprint(){
+  plotNavigation.reset();
   cancelLayerGesture();
   cancelAnimationFrame(pointerFrame);pointerFrame=0;queuedWheel=null;needsFullPaint=false;
   Object.assign(fp,{g:null,mouse:null,drag:null,beforeClick:null,pendingClick:null,right:null,width:null,centre:null,step:null});
@@ -2351,6 +2367,13 @@ function displayBar(bar,grid){
   }
   return {...bar,raw:bar.raw??bar,grid,rows,low:Math.floor(bar.low/grid)*grid,high:Math.floor(bar.high/grid)*grid};
 }
+// Right padding is visual space only. Data, studies and time labels end at now.
+function liveRight(now,first,edge,width,span){
+  if(!r.continuous)return now+1;
+  const pad=fp.tail??(span===DAY?0:Math.min(58,edge*.065));
+  const room=Math.max(0,(now+1-first)*width-edge);
+  return now+1+Math.min(room,edge*.42,Math.max(0,pad))/width;
+}
 function fpLayout(w,h){
   const span=+$('span').value, start=fp.history?.start??(r.start||0), first=Math.floor(start/span);
   const now=Math.floor(r.time/span), edge=w-(live?84:73);
@@ -2364,7 +2387,7 @@ function fpLayout(w,h){
   const bottom=h-footer;
   const timeStride=Math.max(1,Math.ceil((span>=3600000&&span<DAY?94:span<60000?80:58)/width));
   const count=edge/width, earliest=Math.min(now+1,first+count);
-  const right=Math.max(earliest,Math.min(now+1,fp.right??now+1));
+  const right=Math.max(earliest,fp.right==null?liveRight(now,first,edge,width,span):Math.min(now+1,fp.right));
   if(right>=now+1)fp.right=null;
   const left=right-count;
   const x=m=>(m-left)*width;
@@ -2388,8 +2411,10 @@ function fpLayout(w,h){
     else if(!compact&&needed>1)grid=[2,4,5,10,20,25,50,100,200,500,1000].find(n=>n>=needed)??needed;
     if(grid>1)visible=visible.map(b=>displayBar(b,grid));
   }
-  const step=fp.step??Math.min(32,(bottom-band-8)/((high-low)/grid+3));
-  const centre=fp.centre??((high+low)/2+band*grid/(2*step));
+  const padding=r.continuous&&compact?Math.max(16,bottom*.095):8;
+  let step=fp.step??Math.min(32,(bottom-band-padding)/((high-low)/grid+3));
+  let centre=fp.centre??((high+low)/2+band*grid/(2*step));
+  if(r.continuous)({centre,step}=plotNavigation.priceRange(centre,step,grid,bottom,span,left,width,compact));
   const y=p=>bottom/2+(centre-p)*step/grid;
   const at=pt=>({p:Math.round(centre/grid+(bottom/2-pt.y)/step)*grid,m:Math.floor(left+pt.x/width)});
   return {compact,collapsed,footer,timeStride,grid,span,first,now,edge,bottom,width,left,right,x,y,from,to,bounds,visible,step,centre,at};
@@ -2415,7 +2440,7 @@ function paintFootprint(){
   const {bottom,edge,span,width,now,x,y,step,visible,from,to,compact}=g;
   const displayType=compact||r.month&&(!visible.length||visible.every(b=>b.pending))?'K 線':'Footprint';
   if($('chartType').textContent!==displayType)$('chartType').textContent=displayType;
-  fpCanvas.setAttribute('aria-label',displayType+' 主圖 · 加減鍵縮放，方向鍵平移，Home 回到最新');
+  fpCanvas.setAttribute('aria-label',displayType+' 主圖 · 加減鍵縮放，方向鍵平移，Home 重設圖表'+(r.continuous?'，End 回到最新':''));
   const [sell,buy,sellBg,buyBg]=fpPalettes[$('fpColors').selectedIndex];
   const ink='#d8e5f5',sub='#91a7c2',gold='#ffcd7c',line='#1d2a3d';
   const font=+$('fpFont').value,view=$('view').selectedIndex;
@@ -2577,6 +2602,7 @@ function paintFootprint(){
   if(!compact&&!g.collapsed)text('Delta',axis,bottom+37,sub);
   text('UTC',axis,h-12,sub);
   if(r.continuous){
+    plotNavigation.update(g);
     if(!recognition.on())drawSideProfile(g,null);
     drawPlotCursor(g);
   }
@@ -2604,7 +2630,13 @@ function requestPlot(full=false){
 }
 function cursorHit(g){
   const pt=fp.mouse;
-  return pt&&pt.x>=Math.max(0,g.x(g.from))&&pt.x<g.edge&&pt.y>=0&&pt.y<g.bottom?g.at(pt):null;
+  if(!pt||pt.x<Math.max(0,g.x(g.from))||pt.x>=g.edge||pt.y<0||pt.y>=g.bottom)return null;
+  const hit=g.at(pt);
+  return hit.m>g.to?null:hit;
+}
+function plotCursorX(g,hit){
+  if(layers.hover?.m!=null)return layers.hover.x??g.x(layers.hover.m+.5);
+  return hit?fp.mouse?.x??g.x(hit.m+.5):null;
 }
 function drawPlotCursor(g){
   const canvas=cursorPlane,w=canvas.clientWidth,h=canvas.clientHeight;
@@ -2615,11 +2647,12 @@ function drawPlotCursor(g){
   }
   const c=canvas.getContext('2d'),hit=cursorHit(g),m=layers.hover?.m??hit?.m,p=layers.hover?.p??hit?.p;
   const right=fpCanvas.clientWidth,{edge,bottom,width,step}=g;
+  const crossX=plotCursorX(g,hit);
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
   c.save();c.beginPath();c.rect(0,0,edge,bottom);c.clip();
   c.strokeStyle='#cbe0fe99';c.setLineDash([4,4]);c.beginPath();
   if(m!=null){
-    const x=g.x(m+.5);
+    const x=crossX;
     c.fillStyle='#adcffa0c';c.fillRect(g.x(m),0,width,bottom);
     c.moveTo(x,0);c.lineTo(x,bottom);
   }
@@ -2627,6 +2660,14 @@ function drawPlotCursor(g){
   c.stroke();c.setLineDash([]);
   if(hit&&!g.compact){c.strokeStyle='#daeaff';c.strokeRect(g.x(m)+1,g.y(p)-step/2,width-2,step)}
   c.restore();
+  if(m!=null&&m>=g.from&&m<=g.to){
+    const label=barTime(m*g.span,g.span,true);
+    c.font='600 11px Menlo,Consolas,monospace';c.textAlign='center';c.textBaseline='middle';
+    const size=Math.min(edge,Math.ceil(c.measureText(label).width)+16);
+    const cx=Math.max(size/2,Math.min(edge-size/2,crossX));
+    c.fillStyle='#cedff2';c.beginPath();c.roundRect(cx-size/2,h-21,size,19,3);c.fill();
+    c.fillStyle='#0b1b30';c.fillText(label,cx,h-11,size-5);
+  }
   if(p!=null&&g.y(p)>=0&&g.y(p)<=bottom){
     const y=Math.max(10,Math.min(bottom-10,g.y(p)));
     c.fillStyle='#e3eeff';c.fillRect(edge,y-10,right-edge,20);
@@ -2650,7 +2691,7 @@ function plotReadout(g,hit,buy,sell){
   const exact=n=>live?String(n/100000):qty(n);
   const info=[barTime((hovered??target?.m??now)*span,span,true)+' UTC'];
   if(target)for(const [k,key] of [['O','open'],['H','high'],['L','low'],['C','close']])info.push(k+' <b>'+fmt((target.raw??target)[key])+'</b>');
-  if(hit&&!compact&&!target?.pending){
+  if(hit&&!compact&&target&&!target.pending){
     info.push('@ <b>'+fmt(hit.p)+'</b>');
     if(row)info.push('<b style="color:'+sell+'">'+exact(row.sell)+'</b> × <b style="color:'+buy+'">'+exact(row.buy)+'</b>',
       'Δ <b>'+(row.buy>row.sell?'+':'')+exact(row.buy-row.sell)+'</b>','Vol <b>'+exact(row.buy+row.sell+row.unknown)+'</b>');
@@ -2666,22 +2707,29 @@ function fpPoint(e){
 function setFpRight(right,width){
   const {now,first,edge}=fp.g;
   const limit=Math.max(right,first+edge/width);
+  if(r.continuous&&limit>=now+1-1e-6)fp.tail=Math.min(edge*.42,Math.max(0,(right-now-1)*width));
   fp.right=limit>=now+1-1e-6?null:limit;
 }
-function zoomFpTime(g,factor,x){
+function zoomWidth(g,factor){
   const minWidth=Math.max(5,Math.min(20,g.edge/(g.now-g.first+1)));
-  const width=Math.max(minWidth,Math.min(g.edge,300,g.width*factor));
+  return Math.max(minWidth,Math.min(g.edge,300,g.width*factor));
+}
+function zoomFpTime(g,factor,x){
+  const width=zoomWidth(g,factor);
   x=Math.max(g.x(g.first),Math.min(g.edge,x));
   setFpRight(g.left+x/g.width+(g.edge-x)/width,width);
   fp.width=width;
 }
 for(const [id,factor] of [['zoomOut',.72],['zoomIn',1/.72]])$(id).onclick=()=>{
   if(!fp.g)return;
-  zoomFpTime(fp.g,factor,fp.right==null?fp.g.edge:fp.g.edge/2);
+  plotNavigation.halt();
+  const g=fp.g;
+  if(r.continuous&&fp.right==null)fp.width=zoomWidth(g,factor);
+  else zoomFpTime(g,factor,fp.right==null?g.edge:g.edge/2);
   fp.mouse=layers.hover=null;refreshFp();
 };
 function zoomFpPrice(g,factor,y){
-  const step=Math.max(.5,Math.min(100,g.step*factor));
+  const step=Math.max(r.continuous ? .0001 : .5,Math.min(100,g.step*factor));
   fp.centre=g.centre+(g.bottom/2-y)*g.grid*(1/g.step-1/step);
   fp.step=step;
 }
@@ -2692,34 +2740,39 @@ function plotWheel(e,pt,area){
   if(!fp.g)return;
   e.preventDefault();
   const g=queuedWheel??fp.g,unit=e.deltaMode===2?g.bottom:e.deltaMode?16:1;
-  const factor=Math.exp(-Math.min(160,Math.max(-160,e.deltaY*unit))*.002);
+  const direction=r.continuous?plotNavigation.wheelDirection(e):Math.abs(e.deltaX)>Math.abs(e.deltaY)?'x':'y';
+  const sensitivity=r.continuous&&e.ctrlKey ? .009 : .002;
+  const factor=Math.exp(-Math.min(.32,Math.max(-.32,e.deltaY*unit*sensitivity)));
   const price=area==='price'||area==='main'&&(pt.x>=g.edge||e.shiftKey);
   if(price)zoomFpPrice(g,factor,pt.y);
-  else if(Math.abs(e.deltaX)>Math.abs(e.deltaY))setFpRight(g.right+e.deltaX*unit/g.width,g.width);
+  else if(direction==='x')setFpRight(g.right+e.deltaX*unit/g.width,g.width);
   else zoomFpTime(g,factor,pt.x);
   fp.mouse=area==='main'?pt:null;
   layers.hover=area==='price'?{p:g.at(pt).p}:null;
   if(!r.continuous)return refreshFp();
-  const width=fp.width??g.width,right=fp.right??g.now+1,left=right-g.edge/width;
+  const width=fp.width??g.width,right=fp.right??liveRight(g.now,g.first,g.edge,width,g.span),left=right-g.edge/width;
   queuedWheel={...g,width,left,right,x:m=>(m-left)*width,centre:fp.centre??g.centre,step:fp.step??g.step};
   requestPlot(true);
 }
 fpCanvas.onwheel=e=>plotWheel(e,fpPoint(e),'main');
 fpCanvas.onpointerdown=e=>{
-  if(e.button!==0||!fp.g||fp.drag||layers.gesture)return;
+  if(e.button!==0||!fp.g||layers.gesture)return;
   if(queuedWheel)paintFootprint();
-  fpCanvas.setPointerCapture(e.pointerId);
   const pt=fpPoint(e),g=fp.g;
+  if(r.continuous&&plotNavigation.startTouch(e,pt))return;
+  if(fp.drag)return;
+  fpCanvas.setPointerCapture(e.pointerId);
   // A drag can begin on an event label or a price tag. Select only on release.
   const target=r.continuous&&recognition.on()&&recognition.hitAt(pt);
   if(coreMode()){
     const badge=focusDesk.at(pt);
     if(badge){badge.action();return}
   }else if(beginMark(e,g,pt))return;
-  fp.drag={...pt,id:e.pointerId,g,target,kind:pt.x>=g.edge?'price':pt.y>=g.bottom?'time':'pan',moved:false};
+  fp.drag={...pt,id:e.pointerId,g,target,lastX:pt.x,lastAt:performance.now(),kind:pt.x>=g.edge?'price':pt.y>=g.bottom?'time':'pan',moved:false};
 };
 fpCanvas.onpointermove=e=>{
   const pt=fpPoint(e),d=fp.drag;
+  if(r.continuous&&plotNavigation.moveTouch(e,pt))return;
   if(!fp.g||d&&d.id!==e.pointerId)return;
   if(layers.gesture){
     if(e.pointerId===layers.gesture.id)moveMark(pt);
@@ -2736,6 +2789,7 @@ fpCanvas.onpointermove=e=>{
       else if(d.kind==='time')zoomFpTime(g,Math.exp(-dx/200),d.x);
       else{
         fpCanvas.style.cursor='grabbing';
+        if(r.continuous)plotNavigation.track(d,e,pt.x);
         setFpRight(g.right-dx/g.width,g.width);
         if(d.vertical||Math.abs(dy)>5&&(!r.continuous||Math.abs(dy)>Math.abs(dx)*.32)){
           d.vertical=true;fp.centre=g.centre+dy*g.grid/g.step;fp.step=g.step;
@@ -2746,12 +2800,16 @@ fpCanvas.onpointermove=e=>{
   requestPlot(!!d?.moved);
 };
 fpCanvas.onpointerup=e=>{
+  if(r.continuous&&plotNavigation.endTouch(e))return;
   if(layers.gesture)return finishMark(e);
   const d=fp.drag;
   if(!d||e.pointerId!==d.id)return;
   fp.drag=null;
   if(d.moved){
+    if(r.continuous&&e.pointerType==='touch')fp.mouse=null;
+    fpCanvas.style.cursor='crosshair';
     refreshFp();
+    if(r.continuous&&e.pointerType==='touch')plotNavigation.glide(d);
     const dx=fpPoint(e).x-d.x;
     if(d.kind==='pan'&&dx>40&&d.g.left-dx/d.g.width<d.g.first-.25){
       if(onlineActive())earlierOnline();
@@ -2772,21 +2830,33 @@ fpCanvas.onpointerup=e=>{
   }
 };
 fpCanvas.onpointerleave=()=>{fp.mouse=null;requestPlot()};
-fpCanvas.onpointercancel=()=>{cancelLayerGesture();fp.drag=fp.mouse=null;refreshFp()};
+fpCanvas.onpointercancel=e=>{
+  if(r.continuous){plotNavigation.halt();plotNavigation.endTouch(e)}
+  cancelLayerGesture();fp.drag=fp.mouse=null;refreshFp();
+};
 fpCanvas.onclick=e=>{
   if(e.detail===1)fp.beforeClick=fp.pendingClick;
   fp.pendingClick=null;
 };
-fpCanvas.ondblclick=()=>{
+fpCanvas.ondblclick=e=>{
+  if(r.continuous&&fp.g){
+    const pt=fpPoint(e);
+    if(pt.x>=fp.g.edge)return plotNavigation.autoPrice();
+    if(pt.y>=fp.g.bottom){
+      plotNavigation.halt();fp.width=fp.tail=fp.right=fp.mouse=null;refreshFp();return;
+    }
+  }
   if(fp.beforeClick)({picked,pinned,focused}=fp.beforeClick);
   resetFootprint();refreshFp();
 };
 fpCanvas.onkeydown=e=>{
   const g=fp.g;
   if(!g)return;
+  plotNavigation.halt();
   if(e.key==='Escape'){
     cancelLayerGesture();layers.selected=-1;chooseTool('pan');layerControls();
   }else if(!coreMode()&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeMark();return}
+  else if(e.key==='End'&&r.continuous){e.preventDefault();return followNow(r)}
   else if(e.key==='Home')resetFootprint();
   else if(['+','=','-'].includes(e.key))zoomFpTime(g,e.key==='-'?.8:1.25,g.edge);
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight')setFpRight(g.right+(e.key==='ArrowLeft'?-1:1),g.width);
@@ -2810,6 +2880,131 @@ $('wide').onclick=()=>{
   fpExpand(wide);refreshFp();
   if(wide)$('modes').closest('section').scrollIntoView({block:'start'});
 };
+
+// Viewport state only. Never advance the replay clock to animate a gesture.
+const plotNavigation=(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const nav=$('plotNav'),fit=$('fitPrice'),latest=$('jumpNow');
+  const touches=new Map();
+  let pinch=null,coast=0,axisTime=0,wheelAxis='',lastWheel=0;
+  function halt(){
+    if(coast)cancelAnimationFrame(coast);
+    coast=0;
+  }
+  function reset(){
+    halt();touches.clear();pinch=safari=null;axisTime=0;wheelAxis='';nav.hidden=true;
+    fp.tail=null;
+  }
+  function update(g){
+    const manual=fp.step!=null||fp.centre!=null,away=fp.right!=null||!r.follow;
+    nav.hidden=!manual&&!away;
+    fit.hidden=!manual;latest.hidden=!away;
+    if(!nav.hidden){
+      nav.style.right=(cursorPlane.clientWidth-g.edge+8)+'px';
+      nav.style.bottom=(g.footer+9)+'px';
+    }
+  }
+  function autoPrice(){
+    halt();fp.centre=fp.step=fp.mouse=layers.hover=null;refreshFp();
+  }
+  fit.onclick=autoPrice;
+  latest.onclick=()=>{halt();followNow(r)};
+  // Interpolate the displayed price range, never the individual bars. Use a
+  // time constant so 60 Hz and 120 Hz screens settle in the same time.
+  function priceRange(centre,step,grid,bottom,span,left,width,compact){
+    const prev=fp.g,now=performance.now(),dt=now-axisTime;
+    axisTime=now;
+    if(!prev||reduce.matches||!compact||!prev.compact||fp.step!=null||fp.centre!=null||
+        span!==prev.span||prev.bottom!==bottom||
+        Math.abs(left-prev.left)*width>prev.edge*.9)return {centre,step};
+    const target=grid/step,old=prev.grid/prev.step;
+    const difference=(Math.abs(centre-prev.centre)+bottom*.5*Math.abs(target-old))/target;
+    if(difference<.35||difference>bottom*1.5)return {centre,step};
+    const k=1-Math.exp(-Math.min(dt,24)/58);
+    if(!coast)requestPlot(true);
+    return {centre:prev.centre+(centre-prev.centre)*k,step:grid/(old+(target-old)*k)};
+  }
+  function wheelDirection(e){
+    halt();
+    const now=performance.now(),x=Math.abs(e.deltaX),y=Math.abs(e.deltaY);
+    // A diagonal trackpad swipe often alternates its dominant axis in the tail.
+    if(!x||!y||e.ctrlKey||e.shiftKey||e.deltaMode!==0||now-lastWheel>120||!wheelAxis||
+        (wheelAxis==='x'?y>3*x&&y>6:x>3*y&&x>6))wheelAxis=!e.ctrlKey&&x>y?'x':'y';
+    lastWheel=now;
+    return wheelAxis;
+  }
+  function startTouch(e,point){
+    halt();
+    if(e.pointerType!=='touch')return false;
+    fpCanvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId,point);
+    if(touches.size===1)return false;
+    if(touches.size===2){
+      const [a,b]=touches.values(),g=fp.g;
+      const mid=Math.min(g.edge,(a.x+b.x)/2);
+      pinch={g,anchor:g.left+mid/g.width,distance:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))};
+      fp.mouse=fp.drag=layers.hover=null;
+    }
+    return true;
+  }
+  function moveTouch(e,point){
+    if(!touches.has(e.pointerId))return false;
+    touches.set(e.pointerId,point);
+    if(!pinch)return false;
+    if(touches.size!==2)return true;
+    const [a,b]=touches.values(),{g,anchor,distance}=pinch;
+    const mid=Math.min(g.edge,Math.max(0,(a.x+b.x)/2));
+    const factor=Math.hypot(a.x-b.x,a.y-b.y)/distance;
+    const width=zoomWidth(g,factor);
+    fp.width=width;
+    setFpRight(anchor+(g.edge-mid)/width,width);
+    requestPlot(true);
+    return true;
+  }
+  function endTouch(e){
+    if(!touches.delete(e.pointerId)||!pinch)return false;
+    // Don't interpret the final finger release as a click.
+    if(touches.size===0)pinch=null;
+    requestPlot(true);
+    return true;
+  }
+  function track(d,e,x){
+    if(e.pointerType!=='touch')return;
+    const now=performance.now(),dt=now-d.lastAt;
+    if(dt>0)d.speed=dt>90?0:.45*(d.speed||0)+.55*(x-d.lastX)/Math.max(6,dt);
+    d.lastX=x;d.lastAt=now;
+  }
+  function glide(d){
+    if(reduce.matches||d.vertical||d.kind!=='pan'||!(Math.abs(d.speed)>.24)||
+        performance.now()-d.lastAt>65)return;
+    let speed=Math.max(-2.2,Math.min(2.2,d.speed)),last=performance.now();
+    function frame(now){
+      coast=0;
+      if(!stocked||!r.continuous||!fp.g||fp.drag)return;
+      if(now-last>100){requestPlot(true);return}
+      const dt=Math.max(0,now-last),decay=Math.exp(-dt/135),g=fp.g;
+      last=now;
+      setFpRight(g.right-speed*135*(1-decay)/g.width,g.width);
+      speed*=decay;
+      if(Math.abs(speed)>.035&&(dt===0||Math.abs((fp.right??liveRight(g.now,g.first,g.edge,g.width,g.span))-g.right)>.00001))coast=requestAnimationFrame(frame);
+      paintFootprint();
+    }
+    coast=requestAnimationFrame(frame);
+  }
+  // Safari exposes trackpad pinch separately from Chrome's Ctrl+wheel.
+  let safari=null;
+  fpCanvas.addEventListener('gesturestart',e=>{
+    if(!r.continuous||!fp.g)return;
+    e.preventDefault();halt();safari={g:fp.g,x:fpPoint(e).x};
+  },{passive:false});
+  fpCanvas.addEventListener('gesturechange',e=>{
+    if(!safari||!r.continuous||!fp.g)return;
+    e.preventDefault();
+    if(touches.size<2){zoomFpTime(safari.g,e.scale,safari.x);requestPlot(true)}
+  },{passive:false});
+  fpCanvas.addEventListener('gestureend',()=>{safari=null});
+  return {reset,halt,update,autoPrice,priceRange,wheelDirection,startTouch,moveTouch,endTouch,track,glide};
+})();
 
 // Keep scans out of pointer events. Only the visible bars are painted.
 const studies={tab:'big',big:[],hits:[],zones:[],byBar:new Map()};
@@ -3272,7 +3467,7 @@ function drawCvd(g,hit,buy,sell){
   }
   if(!coreMode())paintDivergence(c,g,y,buy,sell);
   if(at!=null){
-    const x=g.x(at+.5);c.fillStyle='#cbe0fe88';c.fillRect(x,0,1,h);
+    const x=r.continuous?plotCursorX(g,hit):g.x(at+.5);c.fillStyle='#cbe0fe88';c.fillRect(x,0,1,h);
   }
   if(!bars.length)label('無成交',g.edge/2,h/2,'#95aac1','center');
   c.restore();
@@ -3307,23 +3502,27 @@ vpCanvas.onclick=e=>{
   if(pt.y<fp.g.bottom)pick(fp.g.at(pt).p);
 };
 vpCanvas.onwheel=e=>plotWheel(e,layerPointer(vpCanvas,e),'price');
-cvdCanvas.onpointerdown=e=>{
-  if(e.button!==0||layers.cvdDrag)return;
-  const {x}=layerPointer(cvdCanvas,e);
+function startTimeDrag(canvas,e){
+  if(!fp.g||e.button!==0||layers.cvdDrag)return;
+  plotNavigation.halt();
+  const {x}=layerPointer(canvas,e);
   if(x>=fp.g.edge)return;
-  cvdCanvas.setPointerCapture(e.pointerId);
+  canvas.setPointerCapture(e.pointerId);
   layers.cvdDrag={x,g:fp.g,id:e.pointerId};
-};
-cvdCanvas.onpointermove=e=>{
-  const pt=layerPointer(cvdCanvas,e),d=layers.cvdDrag;
+}
+function moveTimeDrag(canvas,e){
+  if(!fp.g)return;
+  const pt=layerPointer(canvas,e),d=layers.cvdDrag;
   if(d&&d.id===e.pointerId){
     setFpRight(d.g.right+(d.x-pt.x)/d.g.width,d.g.width);
   }
-  const g=fp.g,right=fp.right??g.now+1;
+  const g=fp.g,right=fp.right??liveRight(g.now,g.first,g.edge,g.width,g.span);
   const m=d?Math.floor(right-(g.edge-pt.x)/g.width):g.at(pt).m;
-  layers.hover=m>=g.first&&m<=g.now&&pt.x<g.edge?{m}:null;
+  layers.hover=m>=g.first&&m<=g.now&&pt.x>=0&&pt.x<g.edge?{m,x:pt.x}:null;
   requestPlot(!!d);
-};
+}
+cvdCanvas.onpointerdown=e=>startTimeDrag(cvdCanvas,e);
+cvdCanvas.onpointermove=e=>moveTimeDrag(cvdCanvas,e);
 cvdCanvas.onwheel=e=>plotWheel(e,layerPointer(cvdCanvas,e),'time');
 cvdCanvas.onpointerup=cvdCanvas.onpointercancel=()=>{layers.cvdDrag=null;refreshFp()};
 cvdCanvas.onpointerleave=vpCanvas.onpointerleave=()=>{layers.hover=null;requestPlot()};
@@ -6192,6 +6391,7 @@ function appendTick(book,t){
   book.lastId=t.id;book.end=t.ms;book.tradeCount+=t.n;
 }
 function followNow(book){
+  plotNavigation.halt();fp.tail=null;
   book.follow=true;
   stop();book.seek(book.end);fp.right=null;fp.centre=fp.step=null;fp.mouse=layers.hover=null;
   book.chart=null;book.revision++;draw();
@@ -6434,7 +6634,7 @@ function identifyBars(bars,threshold){
 const recognition=(()=>{
   const red='#ff7c83',green='#54d69d',blue='#75bcff',gold='#ffc37d';
   const ink=dir=>dir===1?green:red;
-  const price=p=>p.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const price=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).format;
   const amt=n=>'$'+(n>=1e6?(n/1e6).toFixed(2)+'M':n>=1000?(n/1000).toFixed(1)+'K':Math.round(n));
   const settings={scanBps:3,scanSize:5,scanWall:10,scanDelta:12};
   let state;
@@ -7326,13 +7526,18 @@ const jointFlow=(()=>{
   let cached,report;
   const stats=list=>({n:list.length,hits:list.filter(t=>t.bp>0).length,
     mean:list.length?list.reduce((n,t)=>n+t.bp,0)/list.length:null});
-  function candidates(book,stop,threshold){
+  function candidates(book,stop,threshold,visibleFrom=null){
     const start=Math.max(book.start,utcDay(stop-1)-30*DAY);
-    if(cached?.book===book&&cached.stop===stop&&cached.threshold===threshold&&cached.revision===book.revision)return cached.signals;
+    // For panning, retain the full prior UTC day of the first possible seed.
+    // This also covers its 32-bar reference, 8-bar lookback and confirmation.
+    // Still check the entire prefix for gaps, exactly as in the full study.
+    const floor=visibleFrom==null?start:Math.max(start,utcDay(visibleFrom-QUARTER)-DAY);
+    if(cached?.book===book&&cached.floor===floor&&cached.stop===stop&&cached.threshold===threshold&&cached.revision===book.revision)return cached.signals;
     const bars=[],daily=new Map();
     for(let ms=start;ms<stop;ms+=QUARTER){
       const q=book.quarters.get(ms);
       if(!q||q.provisional)break;
+      if(ms<floor)continue;
       bars.push({ms,m:ms/QUARTER,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,delta:q.delta,cvd:q.priorCvd+q.delta});
       const day=utcDay(ms),d=daily.get(day)||{low:Infinity,high:-Infinity,n:0};
       d.low=Math.min(d.low,q.low);d.high=Math.max(d.high,q.high);d.n++;daily.set(day,d);
@@ -7360,7 +7565,7 @@ const jointFlow=(()=>{
       signals.push({seed:b.ms,ms:next.ms+QUARTER-1,dir,confirmed,level:levels.length>0,
         names:group.map(e=>e.name),factors,price:next.close,core:confirmed&&factors.length>0});
     }
-    cached={book,stop,threshold,revision:book.revision,signals};
+    cached={book,stop,floor,threshold,revision:book.revision,signals};
     return signals;
   }
   function extra(t,d){
@@ -7380,7 +7585,7 @@ const jointFlow=(()=>{
     const raw=sequenceFlow.selected(mode)&&mode!=='sequence_joint';
     const list=raw||mode==='all'?sequenceFlow.events(d.book,g.from*QUARTER,stop,mode):[];
     if(raw)return list;
-    for(const t of candidates(d.book,stop,threshold)){
+    for(const t of candidates(d.book,stop,threshold,g.from*QUARTER)){
       if(!t.core||t.ms<g.from*QUARTER)continue;
       const grade=gradeDom(verifiedWindow(d.book,t.ms+1),t.dir);
       const reaction=levelFlow.result(d.book,t),key=reaction.status==='pass';
@@ -7926,7 +8131,8 @@ function liquidationPrint(a,symbol='BTCUSDT'){
 const futuresDesk=(()=>{
   const five=300000,sym='BTCUSDT',up='#39d7ac',down='#ff5478',blue='#59cafa';
   let desk,active,tab='oi',hover,probe;
-  const fmtBTC=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—';
+  const btcFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
+  const fmtBTC=n=>Number.isFinite(n)?btcFormat.format(n):'—';
   const rate=n=>Number.isFinite(n)?(n>0?'+':'')+(n*100).toFixed(6)+'%':'—';
   const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
   const side=n=>n<0?down:up;
@@ -8009,7 +8215,7 @@ const futuresDesk=(()=>{
   const observer=new ResizeObserver(scheduleFit);
   window.addEventListener('resize',scheduleFit);
   function close(){
-    pastDepth.close();recognition.close();observer.disconnect();
+    plotNavigation.reset();pastDepth.close();recognition.close();observer.disconnect();
     if(desk){
       $('coreControls').insertBefore($('priceGroup').parentNode,$('toggleVp'));
       $('coreControls').insertBefore($('fpStyle'),$('zoomPair'));
@@ -8206,7 +8412,7 @@ const futuresDesk=(()=>{
     }
   }
   function select(k){
-    tab=k;
+    hover=null;layers.hover=null;tab=k;
     $('pastControls').hidden=k!=='past';
     if(k==='past')pastDepth.start();else pastDepth.stop();
     for(const t of ['oi','delta','fund','past'])$(t+'Tab').setAttribute('aria-pressed',t===k);
@@ -8291,6 +8497,8 @@ const futuresDesk=(()=>{
       }
       prev=a;
     }
+    const cross=plotCursorX(g,hit);
+    if(cross!=null)line(c,cross,top-3,cross,h,'#cbe0fe88');
     c.restore();
     if(small){
       const mid=(g.edge+w)/2,room=w-g.edge-6;
@@ -8409,7 +8617,7 @@ const futuresDesk=(()=>{
   };
   $('mapToggle').onclick=()=>{
     if(!desk)return;
-    desk.split=!desk.split;
+    plotNavigation.halt();desk.split=!desk.split;
     document.body.classList.toggle('splitDesk',desk.split);
     recognition.mode(!desk.split);
     $('mapToggle').setAttribute('aria-pressed',desk.split);$('liquidity').hidden=!desk.split;
@@ -8420,7 +8628,7 @@ const futuresDesk=(()=>{
   };
   $('chartType').onclick=()=>{
     if(!desk||!fp.g)return;
-    fp.width=fp.g.compact?151:desk.split?10:null;fp.centre=fp.step=null;fp.mouse=null;draw();
+    plotNavigation.halt();fp.width=fp.g.compact?151:desk.split?10:null;fp.centre=fp.step=null;fp.mouse=null;draw();
   };
   let pendingHeat;
   $('liqMap').onpointermove=e=>{
@@ -8429,12 +8637,22 @@ const futuresDesk=(()=>{
   };
   $('liqMap').onpointerleave=()=>{probe=null;heat()};
   for(const id of ['mapRange','mapSpan','mapMin'])$(id).onchange=heat;
-  let hoverFrame;
-  $('derivChart').onpointermove=e=>{
-    hover=e.offsetX;
-    if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;if(fp.g&&hover!=null)chart(fp.g)});
+  const deriv=$('derivChart');
+  // Funding uses its own 30-day time scale. Never project those slots onto bars.
+  deriv.onpointerdown=e=>{if(tab!=='fund'&&desk)startTimeDrag(deriv,e)};
+  deriv.onpointerup=deriv.onpointercancel=e=>{
+    if(layers.cvdDrag?.id===e.pointerId)cvdCanvas.onpointerup(e);
   };
-  $('derivChart').onpointerleave=()=>{hover=null;if(fp.g)chart(fp.g)};
+  deriv.onpointermove=e=>{
+    if(!fp.g||!desk)return;
+    if(tab!=='fund')return moveTimeDrag(deriv,e);
+    hover=e.offsetX;layers.hover=null;requestPlot();
+  };
+  deriv.onpointerleave=()=>{hover=layers.hover=null;if(desk&&fp.g)requestPlot()};
+  deriv.onwheel=e=>{
+    if(tab==='fund'||!desk)return;
+    hover=null;plotWheel(e,layerPointer(deriv,e),'time');
+  };
   return {open,close,print,pause,resume,chart,mark,heat,get data(){return desk}};
 })();
 
