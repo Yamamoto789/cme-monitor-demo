@@ -1068,7 +1068,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p>這裡一律顯示即時盤口，回看歷史時也一樣。點價位只會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
-<button popovertarget="heatPrefs" id="liqKey" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button>
+<button popovertarget="heatPrefs" id="liqKey" class="depthKey" title="熱圖調校 · 顏色表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button>
 <select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option></select>
 <select id="mapRange" aria-label="熱圖價格範圍"><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
 <select id="mapMin" aria-label="成交氣泡門檻"><option value="0">全部成交</option><option value="0.1">≥ 0.1 BTC</option><option value="1">≥ 1 BTC</option><option value="10">≥ 10 BTC</option></select></div>
@@ -1157,7 +1157,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <button id="jumpNow" hidden title="回到最新行情，保留縮放比例" aria-label="回到最新行情">最新 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 5 5-5 5m6-10 5 5-5 5"/></svg></button>
 </div></div>
 <div id="paneGrip" role="separator" aria-orientation="horizontal" aria-label="副圖高度" tabindex="0" title="拖曳調整副圖高度，雙擊恢復預設。也可用上下鍵調整。"></div>
-<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><small id="heatRead"></small></div>
+<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 顏色表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><small id="heatRead"></small></div>
 <canvas id="syncCanvas" aria-label="與主圖同步的歷史深度與成交"></canvas></div>
 <div id="comparePane" hidden>
 <div class="spread tools"><div class="row"><select id="compareSymbol" aria-label="副圖商品"><option value="same">同商品</option><option value="eth">ETHUSDT 永續 · Binance 即時</option></select><select id="compareSpan" aria-label="副圖週期"></select><small id="compareStatus"></small></div><span class="num blue" id="compareInfo"></span></div>
@@ -1166,7 +1166,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <canvas hidden id="derivChart" aria-label="未平倉量、OI 變化及歷史資金費率"></canvas>
 <canvas id="histCanvas" aria-label="各根成交量與 Delta 柱狀圖"></canvas>
 <div class="hint spread"><span id="studyHover">滾輪縮放時間　·　拖曳平移　·　右軸縮放價格　·　雙擊重設</span><span id="fpHint"></span></div></div>
-<div class="tools" id="heatTools" hidden><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><label title="門檻越低，越容易顯示紅色。保留原始掛量。">滿色門檻<select id="strength"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>成交氣泡<select id="bubble"></select></label><span class="green">● 買入</span><span class="red">● 賣出</span></div>
+<div class="tools" id="heatTools" hidden><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 顏色表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><label title="門檻越低，越容易顯示紅色。保留原始掛量。">滿色門檻<select id="strength"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>成交氣泡<select id="bubble"></select></label><span class="green">● 買入</span><span class="red">● 賣出</span></div>
 <canvas hidden id="chart" aria-label="流動性、價格及累積 Delta"></canvas>
 <div hidden id="inspect" class="hint"></div>
 </section>
@@ -1277,6 +1277,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <footer id="status"></footer></main>
 <div id="heatPrefs" popover="auto" role="dialog" aria-labelledby="heatHeading">
   <div class="spread"><strong id="heatHeading">熱圖調校</strong><button popovertarget="heatPrefs" popovertargetaction="hide" aria-label="關閉熱圖調校">關閉</button></div>
+  <label>配色<select id="heatPalette"><option value="spectrum">青藍 · 黃 · 紅</option><option value="blue">深藍 · 亮紅</option></select></label>
   <div class="heatRamp" aria-hidden="true"></div>
   <label>高斯平滑<select id="heatSmooth">
     <option value="auto">自動 · 隨縮放</option><option value="0">關閉</option>
@@ -1287,12 +1288,12 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
   <input id="heatLow" type="range" min="0" max="50" value="0" step="1" aria-describedby="heatHint">
   <label for="heatHigh">高掛量截斷<span id="heatCeil">P95</span></label>
   <input id="heatHigh" type="range" min="75" max="100" value="95" step="1" aria-describedby="heatHint">
-  <p id="heatHint">最高約 5% 的掛量共用最亮色。只計算可見的正掛量。平滑沿價格軸進行，游標與盤口保留原始數值。</p>
+  <p id="heatHint">最高約 5% 的掛量共用頂端紅色。只計算可見的正掛量。平滑沿價格軸進行，游標與盤口保留原始數值。</p>
   <div class="spread"><button id="heatPlain">全部關閉</button><button id="heatDefault">恢復預設</button></div>
 </div>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
-<p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。藍紫與青色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。熱圖顯示本次連線的深度快照。一般掛量用藍色，最高掛量用亮紅色。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
+<p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。藍紫與青色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。熱圖顯示本次連線的深度快照。預設以青藍色顯示一般掛量，黃橙色顯示高掛量，紅色顯示最高掛量。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
 <p><strong>掛單牆</strong>　淺藍色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
 <p><strong>資料來源</strong>　RT 表示該串流正在接收即時資料。Binance 成交與深度各以 3 秒內的最新資料判定，回放時標為非 RT。dxFeed Demo 只顯示實際收到的摘要或延遲成交，未接入 CME 即時 MBO。</p>
 <p><strong>繪圖與 FRVP</strong>　從「繪圖」挑工具，在主圖拖曳。量尺顯示價差、漲跌幅和經過時間。拖動端點可改斜率，Esc 取消，Delete 刪除。FRVP 以選取的首尾 K 線為界，每 1 USDT 累加成交並顯示 POC、VAH、VAL。紫色區間保留原時間，VRVP 獨立跟隨畫面。資料未齊時不估算，近期短區間會自動補數，較長區間請從「資料」載入可視逐筆。</p>
@@ -1301,7 +1302,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p><strong>5s 掛量變化</strong>　比較同一側、同一價格區間的最新掛量與 5 秒前的掛量（BTC）。以當時最近一筆深度快照為準。綠色加號表示增加，紅色減號表示減少，0.000 表示持平。資料不足或觀測中斷時顯示「—」。減少可能來自成交、撤單或移價。</p>
 <p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
 <p><strong>歷史反應</strong>　使用已載入且已收盤的 15m K 線。前一根收在範圍外、當根觸及，才計一次。觸及後第 3 根收在另一側算穿越，回到原側算守住，仍在範圍內為未定。觀察區間不重疊。百分比只計同側且結果明確的樣本，至少 5 次才顯示。這是事後統計，並非預測機率。</p>
-<p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，一般掛量從深藍到亮藍，高掛量轉為亮紅。買賣兩側共用色階，紅色不代表賣單。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
+<p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，掛量由低到高依序為深藍、青藍、淡黃、橙、紅。點色條可切換為亮度遞增的深藍至亮紅配色。買賣兩側共用色階，紅色不代表賣單。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
 <p><strong>30 日＋即時</strong>　先載入已收盤 K 線，使用 Binance USDⓈ-M 永續合約成交價，按聚合成交 ID 銜接歷史與即時，同價同方向的成交可能合併。盤中依聚合組數計算，15 分鐘收盤核對後採官方成交筆數。連線中斷時保留畫面並重新補數。暫停或倒帶仍接收最新成交，按「回到即時」恢復跟隨。「停止接收」會關閉串流。沒有逐單委託或錄製。</p>
 <p><strong>Binance 最近 30 日</strong>　依 Binance 的 UTC 時間及已公布的 BTCUSDT 逐筆日檔決定範圍。先載入官方 K 線與主動買賣量，逐筆檔核對完成後再展開足跡、VRVP 與 CVD 高低點。超過兩天請按「載入可視逐筆」，整月可能超過 1 GB。數量為 mBTC，1,000 mBTC 等於 1 BTC。主動方向由買方是否掛單判定，沒有逐單委託 ID。要換日期，請開啟「歷史逐筆」。</p>
 <p><strong>核心看盤</strong>　用滾輪或 −／＋ 縮放，縮小顯示 K 線，放大恢復 Footprint。核心看盤的「每格」選自動時，15m 及以上會按可見價格範圍合併足跡價位。日線按 UTC 零點切分，星號代表未完結或起始資料不完整。拖曳平移，VRVP 按可視 K 線成交重算，CVD 從已載入資料起點累積。右欄可獨立切換冰山、停損群和掃單。點事件定位足跡，點「回放至事件」才改變回放時間。標記數字是口數，＋表示同一根還有其他事件。藍色冰山取被動方向，橙色停損群與紫色掃單取主動方向。無逐單資料時僅顯示成交分析。</p>
@@ -2457,25 +2458,36 @@ $('contractInput').onchange=async e=>{
 // The main chart never reads data past replay.time. Panning does not change the book.
 // One intensity scale for liquidity. Only the trade markers encode aggressor side.
 const depthInk=(()=>{
-  // Keep the median and intermediate liquidity blue. Reserve red for peak depth.
-  const stops=['#061023','#0a1e41','#0d2b60','#113a7e','#16499c','#1b58bc','#3064d0','#9064be','#ff644d'];
-  const anchors=stops.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
-  const rgb=Array.from({length:256},(_,i)=>{
-    const x=i*(anchors.length-1)/255,j=Math.min(Math.floor(x),anchors.length-2);
-    return anchors[j].map((v,k)=>Math.round(v+(anchors[j+1][k]-v)*(x-j)));
-  });
-  const hex=rgb.map(row=>'#'+row.map(v=>v.toString(16).padStart(2,'0')).join(''));
-  // Lift midtones over candles without painting empty cells or brightening peaks.
-  const overlay=hex.map((color,i)=>color+Math.round(208*(i/255)**.65).toString(16).padStart(2,'0'));
-  document.documentElement.style.setProperty('--depth-ramp','linear-gradient(90deg,'+stops.join(',')+')');
-  return {rgb,hex,overlay,buy:'#21c5a3',sell:'#ff537c',outline:'#080f1ddd'};
+  // The spectrum uses hue for the last ranks: cyan, pale yellow, gold, orange, red.
+  // The alternate ramp keeps perceived brightness increasing through the peak.
+  const spectrum=['#1b1b29','#1a1c2b','#181e2c','#162331','#152d3d','#12364b','#0c435f','#0b5474','#08648d','#0575a6','#0d91cd','#80cfeb','#fff5af','#ffbf0a','#fa5804','#eb1003'];
+  const blue=['#061023','#0a1e41','#0d2b60','#113a7e','#16499c','#1b58bc','#3064d0','#9064be','#ff644d'];
+  function palette(stops){
+    const anchors=stops.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+    const rgb=Array.from({length:256},(_,i)=>{
+      const x=i*(anchors.length-1)/255,j=Math.min(Math.floor(x),anchors.length-2);
+      return anchors[j].map((v,k)=>Math.round(v+(anchors[j+1][k]-v)*(x-j)));
+    });
+    const hex=rgb.map(row=>'#'+row.map(v=>v.toString(16).padStart(2,'0')).join(''));
+    const overlay=hex.map((color,i)=>color+Math.round(208*(i/255)**.65).toString(16).padStart(2,'0'));
+    const gradient='linear-gradient(90deg,'+stops.join(',')+')';
+    return {rgb,hex,overlay,gradient};
+  }
+  const cool=palette(blue),thermal=palette(spectrum);
+  const ink={...thermal,buy:'#21c5a3',sell:'#ff537c',outline:'#080f1ddd',select(name){
+    Object.assign(ink,name==='blue'?cool:thermal);
+    document.documentElement.style.setProperty('--depth-ramp',ink.gradient);
+  }};
+  return ink;
 })();
 // Display only. Depth samples, wall detection, hover values and DOM stay in source units.
 const depthFilter=(()=>{
   const key='cme-monitor.heat.v1';
   const smooth=$('heatSmooth'),auto=$('heatAuto'),low=$('heatLow'),high=$('heatHigh');
-  const defaults={smooth:'auto',auto:true,low:0,high:95};
+  const colors=$('heatPalette');
+  const defaults={palette:'spectrum',smooth:'auto',auto:true,low:0,high:95};
   function load(v){
+    colors.value=v.palette==='blue'?'blue':defaults.palette;
     smooth.value=Array.from(smooth.options).some(o=>o.value===v.smooth)?v.smooth:defaults.smooth;
     auto.checked=typeof v.auto==='boolean'?v.auto:true;
     low.value=String(Number.isInteger(v.low)?v.low:defaults.low);
@@ -2484,9 +2496,10 @@ const depthFilter=(()=>{
   try{load(JSON.parse(localStorage.getItem(key)||'{}')??{})}catch{load(defaults)}
   let version=0,pending=0;
   function labels(){
+    depthInk.select(colors.value);
     $('heatFloor').textContent=+low.value?'P'+low.value:'不截斷';
     $('heatCeil').textContent=+high.value<100?'P'+high.value:'不截斷';
-    $('heatHint').textContent=(+high.value<100?'最高約 '+(100-Number(high.value))+'% 的掛量共用最亮色。':'高掛量不截斷。')+
+    $('heatHint').textContent=(+high.value<100?'最高約 '+(100-Number(high.value))+'% 的掛量共用頂端紅色。':'高掛量不截斷。')+
       '只計算可見的正掛量。平滑沿價格軸進行，游標與盤口保留原始數值。';
   }
   labels();
@@ -2494,13 +2507,13 @@ const depthFilter=(()=>{
     labels();version++;
     if(!pending)pending=requestAnimationFrame(()=>{
       pending=0;
-      try{localStorage.setItem(key,JSON.stringify({smooth:smooth.value,auto:auto.checked,low:+low.value,high:+high.value}))}catch{}
+      try{localStorage.setItem(key,JSON.stringify({palette:colors.value,smooth:smooth.value,auto:auto.checked,low:+low.value,high:+high.value}))}catch{}
       if(stocked){drawChart();futuresDesk.heat()}
     });
   }
   $('heatPrefs').addEventListener('input',refresh);
   $('heatDefault').onclick=()=>{load(defaults);refresh()};
-  $('heatPlain').onclick=()=>{load({smooth:'0',low:0,high:100,auto:false});refresh()};
+  $('heatPlain').onclick=()=>{load({palette:colors.value,smooth:'0',low:0,high:100,auto:false});refresh()};
 
   function kernel(px){
     const sigma=smooth.value==='auto'?(px>=8?.6:px>=3?.85:1.2):+smooth.value;
@@ -2570,7 +2583,11 @@ const depthFilter=(()=>{
   function frames(view,rows,lo,hi,px,threshold=0){
     const k=kernel(px),split=view==='map';
     const stride=split?hi-lo:rows.reduce((n,f)=>Math.max(n,f.levels.length),0);
-    const id=[version,lo,hi,rows.length,k[1],threshold].join('/');
+    // Interpolate strength before looking up the colour. Interpolating RGB directly
+    // between blue and red would erase the narrow yellow shoulder of a strong level.
+    const steps=split&&k.length>1&&colors.value==='spectrum'?Math.min(9,Math.max(1,2*Math.floor(px/2)+1)):1;
+    const height=stride*steps;
+    const id=[version,lo,hi,rows.length,k[1],threshold,steps].join('/');
     const old=cache[view];
     if(old&&old.key===id&&rows.every((f,i)=>f===old.rows[i]))return old;
     const values=new Float32Array(stride*rows.length);
@@ -2585,7 +2602,21 @@ const depthFilter=(()=>{
     const {index}=scale(values,split?peak:threshold*1.5,split?.71:1,1,split?275:255);
     const pixels=new Uint8Array(values.length);
     for(let j=0;j<values.length;j++)pixels[j]=index(values[j]);
-    return cache[view]={rows:rows.slice(),stride,key:id,pixels,peak};
+    const bands=steps===1?pixels:new Uint8Array(pixels.length*steps);
+    if(steps>1){
+      const middle=steps>>1;
+      for(let i=0;i<pixels.length;i++){
+        const center=pixels[i],p=i%stride,at=i*steps+middle;
+        bands[at]=center;
+        for(let j=1;j<=middle;j++){
+          const a=p&&pixels[i-1]&&center?pixels[i-1]:center;
+          const b=p<stride-1&&pixels[i+1]&&center?pixels[i+1]:center;
+          bands[at-j]=Math.round(center+(a-center)*j/steps);
+          bands[at+j]=Math.round(center+(b-center)*j/steps);
+        }
+      }
+    }
+    return cache[view]={rows:rows.slice(),stride,key:id,pixels,bands,height,peak};
   }
 
   const replayCache=new WeakMap();
@@ -9640,14 +9671,14 @@ const futuresDesk=(()=>{
     const top=Math.round(last.mid)+range,n=range*2,edge=w-65,stop=edge-Math.min(62,w*.1),bottom=h-66;
     const x=ms=>(ms-start)/(end-start)*stop,y=p=>(top-p)*bottom/n;
     const count=frames.length;
-    raster.width=count;raster.height=n;
+    const {bands:shades,height,peak}=depthFilter.frames('map',frames,top-n,top,bottom/n);
+    raster.width=count;raster.height=height;
     const ctx=raster.getContext('2d');
     const col=(f,j)=>f.levels[top-j-1-f.lo];
-    const {pixels:shades,peak}=depthFilter.frames('map',frames,top-n,top,bottom/n);
-    const pixels=ctx.createImageData(count,n),data=pixels.data;
+    const pixels=ctx.createImageData(count,height),data=pixels.data;
     for(let i=0;i<count;i++){
-      for(let j=0;j<n;j++){
-        const rgb=depthInk.rgb[shades[i*n+n-1-j]],idx=4*(j*count+i);
+      for(let j=0;j<height;j++){
+        const rgb=depthInk.rgb[shades[i*height+height-1-j]],idx=4*(j*count+i);
         data[idx]=rgb[0];data[idx+1]=rgb[1];data[idx+2]=rgb[2];data[idx+3]=255;
       }
     }
@@ -9656,7 +9687,7 @@ const futuresDesk=(()=>{
     c.save();c.beginPath();c.rect(0,0,stop,bottom);c.clip();
     for(let i=0;i<count;i++){
       const a=x(frames[i].ms),b=x(Math.min(frames[i+1]?.ms??end,frames[i].ms+1250));
-      c.drawImage(raster,i,0,1,n,Math.floor(a),0,Math.max(1,Math.ceil(b)-Math.floor(a)),bottom);
+      c.drawImage(raster,i,0,1,height,Math.floor(a),0,Math.max(1,Math.ceil(b)-Math.floor(a)),bottom);
     }
     for(let i=1;i<count;i++){
       const a=frames[i-1],b=frames[i];if(b.ms-a.ms>1250)continue;
