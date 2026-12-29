@@ -730,6 +730,14 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 .perpDesk #coreBar #zoomPair button:hover{background:#1b2f45}
 .perpDesk #coreBar #fullDesk{margin-left:0}
 .perpDesk #coreBar #mapToggle{color:#8fceff}
+.perpDesk.unified #coreBar #mapToggle::after{content:"";display:block;height:3px;border-radius:2px;background:var(--depth-ramp);margin-top:2px}
+#mapBack{display:none}
+@media(max-width:1000px){
+  body.perpDesk.unified #coreBar #mapToggle{order:-1;min-width:46px;padding:3px 6px;background:#172b41}
+  body.perpDesk.splitDesk #liquidity{order:-1}
+  body.perpDesk.splitDesk #liquidity b{display:none}
+  body.perpDesk.splitDesk #mapBack{display:block;white-space:nowrap;color:#9ad6ff;padding:5px 7px}
+}
 .perpDesk #coreBar #paneToggle{background:none;border-color:transparent;color:#a6bad1}
 .perpDesk #coreBar #paneToggle:hover{background:#20364c}
 .perpDesk #coreBar button[aria-pressed=true]{border-color:transparent;background:#163439;color:#62dabe}
@@ -817,7 +825,6 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
   #terminalBar{gap:0 3px}
   .perpDesk #coreBar #span{width:58px}
   .perpDesk #coreBar #chartType{min-width:65px}
-  .perpDesk #coreBar #mapToggle{order:1}
 }
 body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{display:none}
 #drawMenu{width:274px}
@@ -1067,7 +1074,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p>增減為 5 秒內的可見掛量變動，減量可能包含成交。持續時間取格內可見最久的價位，無法辨識個別委託。主買與主賣從本次連線或歸零後開始累計，Δ 為主買減主賣。切換檔數或資料中斷後，會重新計算掛量變動與持續時間。</p>
 <p>這裡一律顯示即時盤口，回看歷史時也一樣。點價位只會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
-<div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
+<div class="tools"><b>BTCUSDT　熱圖</b><button id="mapBack">‹ 主圖</button><span id="mapState"></span>
 <button popovertarget="heatPrefs" id="liqKey" class="depthKey" title="熱圖調校 · 顏色表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button>
 <select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option></select>
 <select id="mapRange" aria-label="熱圖價格範圍"><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
@@ -7517,7 +7524,8 @@ const recognition=(()=>{
   }
   function mode(show){
     document.body.classList.toggle('unified',show);
-    $('mapToggle').textContent=show?'切換雙圖':'合併主圖';
+    $('mapToggle').textContent=show?'熱圖':'合併主圖';
+    $('mapToggle').title=show?'開啟獨立掛單熱圖與 K 線雙圖':'返回合併主圖';
     for(const id of ['scanPanel','scanRail','scanTrend'])$(id).hidden=!show;
     $('sideButton').hidden=!show;
     $('levelEntry').hidden=!show||!enabled('add');$('scanTools').hidden=!show||!enabled('prefs');
@@ -7715,19 +7723,41 @@ const recognition=(()=>{
   const same=(a,b)=>a&&b&&a.p===b.p&&a.id===b.id&&(a.id!=='掛單'||a.dir===b.dir);
   // The dashed glow projects the current price across the chart. Only the
   // solid segment describes time observed in the live depth stream.
+  // Live wall guides share one scale across both sides. Keep a minimum
+  // range of three thresholds so tiny changes never fill the spectrum.
+  function wallScale(walls,threshold){
+    let low=threshold,high=4*threshold;
+    if($('heatAuto').checked&&walls.length){
+      const sizes=walls.map(t=>t.size);
+      high=Math.max(high,...sizes);
+      low=Math.min(high-3*threshold,high/2,...sizes);
+    }
+    return (size)=>Math.round(145+110*Math.min(1,Math.max(0,(size-low)/(high-low))));
+  }
   function wallBands(c,g,walls){
+    if(!state||!walls.length)return;
+    const shadeFor=wallScale(walls,state.config.scanWall);
     c.save();
-    for(const t of walls){
+    // liveWalls is sorted largest first. Keep peaks visible at crowded prices.
+    for(let i=walls.length-1;i>=0;i--){
+      const t=walls[i];
       const y=g.y(t.price);
       if(y<0||y>g.bottom)continue;
-      const color=wallInk(t.dir),intensity=Math.min(1,.48+.24*Math.log2(t.size/state.config.scanWall));
+      const shade=shadeFor(t.size),color=depthInk.hex[shade];
       const selected=state.fixed&&state.selected?.id==='掛單'&&state.selected.p===t.price&&state.selected.dir===t.dir;
-      const band=4+intensity*5,fade=c.createLinearGradient(0,y-band,0,y+band);
-      fade.addColorStop(0,color+'00');fade.addColorStop(.5,color);fade.addColorStop(1,color+'00');
-      c.globalAlpha=selected?.58:(g.compact?.42:.20)*intensity;
+      const band=g.compact?5:3,fade=c.createLinearGradient(0,y-band,0,y+band);
+      for(const p of [0,.18,.29,.39,.5,.61,.71,.82,1]){
+        const weight=1-Math.abs(2*p-1);
+        fade.addColorStop(p,weight?depthInk.hex[Math.round(shade*Math.sqrt(weight))]:depthInk.hex[120]+'00');
+      }
+      c.globalAlpha=selected?.72:g.compact?.48:.22;
       c.fillStyle=fade;c.fillRect(0,y-band,g.edge,band*2);
-      c.globalAlpha=selected?1:g.compact?.83:.55;
-      c.strokeStyle=selected?'#ffffff':color;c.lineWidth=selected?1.6:1;c.setLineDash([7,4]);
+      // A bright live key fits in the empty right margin only. Never stretch
+      // a fresh observation backwards across historical candles.
+      const pad=Math.max(0,g.x(g.now+1));
+      c.globalAlpha=1;
+      if(pad<g.edge)c.fillRect(pad,y-band,g.edge-pad,band*2);
+      c.strokeStyle=color;c.lineWidth=selected?3:g.compact?2:1.5;c.setLineDash([7,4]);
       c.beginPath();c.moveTo(0,y);c.lineTo(g.edge,y);c.stroke();
     }
     c.restore();
@@ -7760,7 +7790,7 @@ const recognition=(()=>{
       if(left>=edge||cy<0||cy>bottom)continue;
       const color=z.p>a.last?'128,146,205':'65,164,178';
       const fade=c.createLinearGradient(left,0,edge,0);
-      const alpha=(g.compact?.40:.16)*Math.sqrt(z.volume/a.zones[0].volume);
+      const alpha=(g.compact?.22:.13)*Math.sqrt(z.volume/a.zones[0].volume);
       fade.addColorStop(0,'rgba('+color+',.03)');
       fade.addColorStop(.65,'rgba('+color+','+alpha*.72+')');
       fade.addColorStop(1,'rgba('+color+','+alpha+')');
@@ -7810,10 +7840,12 @@ const recognition=(()=>{
   function overlay(c,g,last){
     const s=state,a=s.cache;
     if(!a)return;
-    for(const t of a.walls){
+    const shadeFor=wallScale(a.walls,s.config.scanWall);
+    for(let i=a.walls.length-1;i>=0;i--){
+      const t=a.walls[i];
       const left=Math.max(0,g.x(t.start/g.span)),right=Math.min(g.edge,g.x(t.ms/g.span));
       if(right<=left)continue;
-      c.fillStyle=wallInk(t.dir);
+      c.fillStyle=depthInk.hex[shadeFor(t.size)];
       c.fillRect(left,g.y(t.price)-1.5,Math.max(1,right-left),3);
     }
     if(g.compact&&enabled('swing')){
@@ -7855,8 +7887,8 @@ const recognition=(()=>{
       s.hits.push({x:l,y:top,w,h:16,event:e});
     }
     c.save();c.fillStyle='#99adc8';c.font='10px sans-serif';c.textAlign='left';
-    const note=[enabled('zones')&&a.zones.length?'藍青 · 1m 密集區估算':'',a.walls.length?'虛線 · 即時牆價　實線 · 觀測期間':''].filter(Boolean).join('    ');
-    if(note&&g.compact&&g.edge>320&&!layout.labels.some(b=>b.cy<29))c.fillText(note,7,11);
+    const note=[a.walls.length?'虛線 · 即時牆量'+($('heatAuto').checked?'（自動）':' 1–4×門檻'):'',enabled('zones')&&a.zones.length?'淡色 · 1m 成交估算':''].filter(Boolean).join('    ');
+    if(note&&g.compact&&c.measureText(note).width+14<g.edge&&!layout.labels.some(b=>b.cy<29))c.fillText(note,7,11);
     c.restore();
     return layout;
   }
@@ -7883,7 +7915,7 @@ const recognition=(()=>{
         slot??=pos;
       }
       if(slot==null)continue;
-      taken.push(slot);slots.push(slot);labels.push({level,y,qty:fmtSize(wall.size)+' BTC',change:wall.change5s,cause:wall.change5s<0?wall.flow?.label??'待核':''});
+      taken.push(slot);slots.push(slot);labels.push({level,y,size:wall.size,qty:fmtSize(wall.size)+' BTC',change:wall.change5s,cause:wall.change5s<0?wall.flow?.label??'待核':''});
     }
     labels.sort((a,b)=>a.y-b.y||a.level.dir-b.level.dir);slots.sort((a,b)=>a-b);
     labels.forEach((label,i)=>label.cy=slots[i]);
@@ -7892,7 +7924,8 @@ const recognition=(()=>{
   }
   function wallLabels(c,g,w,{labels,width}){
     const s=state,edge=g.edge;
-    for(const {level,y,cy,qty,change,cause} of labels){
+    const shadeFor=wallScale(s.cache.walls,s.config.scanWall);
+    for(const {level,y,cy,size,qty,change,cause} of labels){
       const color=wallInk(level.dir),selected=s.fixed&&same(level,s.selected);
       const bg=selected?color:level.dir===1?'#103e55':'#51263f',fg=selected?'#09141f':color;
       // Keep the last candle clear. The two ends of a crowded band use
@@ -7918,7 +7951,7 @@ const recognition=(()=>{
       c.beginPath();c.moveTo(edge-26,y);c.lineTo(edge-17,y);c.lineTo(edge-1,cy);c.stroke();
       c.fillStyle=bg;
       c.fillRect(edge,cy-9,w-edge,18);
-      c.fillStyle=color;c.fillRect(edge,cy-9,3,18);
+      c.fillStyle=depthInk.hex[shadeFor(size)];c.fillRect(edge,cy-9,3,18);
       c.fillStyle=fg;
       c.fillText(level.name+' '+level.p.toLocaleString('en-US'),edge+(w-edge+3)/2,cy,w-edge-6);
       s.hits.push({x:edge,y:cy-9,w:w-edge,h:18,level,bandY:y});
@@ -9754,6 +9787,7 @@ const futuresDesk=(()=>{
   $('liquidTab').onclick=()=>{
     $('liqLog').hidden=!$('liqLog').hidden;$('liquidTab').setAttribute('aria-expanded',!$('liqLog').hidden);log();
   };
+  $('mapBack').onclick=()=>{if(desk?.split)$('mapToggle').click()};
   $('mapToggle').onclick=()=>{
     if(!desk)return;
     plotNavigation.halt();desk.split=!desk.split;
