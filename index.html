@@ -1179,7 +1179,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
 <p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。橙綠色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。藍色熱圖來自本次連線的深度快照。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
-<p><strong>掛單牆</strong>　青色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，右軸標示區間下緣，點色帶或標籤可看價格範圍、掛量及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
+<p><strong>掛單牆</strong>　青色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
 <p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
 <p><strong>歷史反應</strong>　使用已載入且已收盤的 15m K 線。前一根收在範圍外、當根觸及，才計一次。觸及後第 3 根收在另一側算穿越，回到原側算守住，仍在範圍內為未定。觀察區間不重疊。百分比只計同側且結果明確的樣本，至少 5 次才顯示。這是事後統計，並非預測機率。</p>
 <p><strong>永續雙圖</strong>　左圖按「K 線」或「Footprint」可快速切換縮放。上方數字和右側熱圖維持即時，左圖回放只使用游標前已公布的樣本。OI 每 15 秒查詢，ΔOI 為兩個相鄰 5 分鐘快照之差，單位 BTC。下圖依主圖週期計算區間變化，短於 5 分鐘時只標示可用的 5 分鐘觀測值。點資金費率看歷史結算。掛單按 1 USDT 分組，顏色依可視掛量相對強度變化。綠紅圓點為主動買賣，菱形為空單／多單強平。強平由 Binance 每秒最多推送該商品最大一筆快照，僅計本次收到的已成交量，可能漏報。深度和強平沒有離線回補，停止接收會關閉即時連線。</p>
@@ -2763,7 +2763,7 @@ function paintFootprint(){
     dash(cx,0,cx,bottom,'#cbe0fe99');dash(0,cy,edge,cy,'#cbe0feae');
     if(!compact){c.strokeStyle='#daeaff';c.lineWidth=1;c.strokeRect(x(hit.m)+1,cy-step/2,width-2,step)}
   }
-  if(unified)recognition.overlay(c,g);
+  const wallLayout=unified&&recognition.overlay(c,g,last);
   focusDesk.paint(c,g);
   if(r.continuous)futuresDesk.mark(c,g);
   c.restore();
@@ -2777,7 +2777,7 @@ function paintFootprint(){
     const cy=Math.max(10,Math.min(bottom-10,y(p)));
     rect(edge,cy-10,w-edge,20,color);text(fmt(p),axis,cy,'#081722',11,true);
   }
-  if(unified)recognition.axis(c,g,w,last);
+  if(unified)recognition.axis(c,g,w,wallLayout);
   if(to===now)flag(last,'#89bfff');
   flag(picked,gold);if(!r.continuous)flag(layers.hover?.p??hit?.p,'#e3eeff');
   if(!g.collapsed)text(shortDelta?'Δ mBTC':live?unit():'Volume',axis,bottom+(shortDelta?15:compact?24:13),sub);
@@ -7134,7 +7134,7 @@ const recognition=(()=>{
     }
     c.restore();
   }
-  function overlay(c,g){
+  function overlay(c,g,last){
     const s=state,a=s.cache;
     if(!a)return;
     for(const t of a.walls){
@@ -7158,6 +7158,7 @@ const recognition=(()=>{
       }
       c.restore();
     }
+    const layout=wallLayout(g,last);
     const placed=[];
     for(const e of a.events){
       if(e.wall)continue;
@@ -7171,6 +7172,7 @@ const recognition=(()=>{
       if((!g.compact&&!e.sequence)||placed.length>=18)continue;
       const w=e.name.length*11+8,l=Math.max(0,Math.min(g.edge-w,px-w/2));
       const top=Math.max(2,Math.min(g.bottom-17,py+(e.dir===1?10:-26)));
+      if(l<layout.width+9&&layout.labels.some(b=>Math.abs(b.cy-top-8)<19))continue;
       if(placed.some(b=>b.x<l+w+3&&b.x+b.w+3>l&&Math.abs(b.y-top)<19))continue;
       placed.push({x:l,y:top,w});
       c.beginPath();c.moveTo(px,py);c.lineTo(px-4,py+7*e.dir);c.lineTo(px+4,py+7*e.dir);c.fill();
@@ -7181,46 +7183,71 @@ const recognition=(()=>{
     }
     c.save();c.fillStyle='#99adc8';c.font='10px sans-serif';c.textAlign='left';
     const note=[enabled('zones')&&a.zones.length?'橙綠 · 1m 密集區估算':'',a.walls.length?'虛線 · 即時牆價　實線 · 觀測期間':''].filter(Boolean).join('    ');
-    if(note&&g.compact&&g.edge>320)c.fillText(note,7,11);
+    if(note&&g.compact&&g.edge>320&&!layout.labels.some(b=>b.cy<29))c.fillText(note,7,11);
     c.restore();
+    return layout;
   }
-  function wallLabels(c,g,w,taken){
-    const s=state,labels=[],slots=[];
+  function wallLayout(g,last){
+    const taken=[g.to===g.now?last:null,picked].filter(p=>p!=null).map(g.y)
+      .filter(y=>y>=0&&y<=g.bottom).map(y=>Math.max(10,Math.min(g.bottom-10,y)));
+    const s=state,labels=[],slots=[],lastY=last==null?g.bottom/2:g.y(last);
     // Reserve the live price flag first, then move only the labels, never
     // the bands. Keep price order so the leaders cannot cross one another.
-    for(const wall of s.cache.walls){
+    const distance=t=>Math.abs(g.y(t.price)-lastY);
+    for(const wall of s.cache.walls.slice().sort((a,b)=>distance(a)-distance(b)||b.price-a.price)){
       const y=g.y(wall.price);
       if(y<0||y>g.bottom)continue;
       const level=s.cache.list.find(l=>l.id==='掛單'&&l.p===wall.price&&l.dir===wall.dir);
       const start=Math.max(10,Math.min(g.bottom-10,y));
-      for(let i=0;i<=g.bottom;i++){
+      // Prefer the same side of the last price, even when several walls
+      // cluster within one row. Only cross the flag if space runs out.
+      const side=Math.sign(y-lastY)||wall.dir;
+      let slot;
+      for(let i=0;i<=2*g.bottom;i++){
         const pos=start+(i%2?1:-1)*Math.ceil(i/2);
         if(pos<10||pos>g.bottom-10||taken.some(v=>Math.abs(v-pos)<20))continue;
-        taken.push(pos);slots.push(pos);labels.push({level,y});break;
+        if((pos-lastY)*side>=0){slot=pos;break}
+        slot??=pos;
       }
+      if(slot==null)continue;
+      taken.push(slot);slots.push(slot);labels.push({level,y,qty:fmtSize(wall.size)+' BTC'});
     }
     labels.sort((a,b)=>a.y-b.y||a.level.dir-b.level.dir);slots.sort((a,b)=>a-b);
-    const edge=g.edge;
-    labels.forEach(({level,y},i)=>{
-      const cy=slots[i],color=wallInk(level.dir),selected=s.fixed&&same(level,s.selected);
+    labels.forEach((label,i)=>label.cy=slots[i]);
+    const width=Math.min(g.edge*.36,g.edge<360?68:80);
+    return {taken,labels,width};
+  }
+  function wallLabels(c,g,w,{labels,width}){
+    const s=state,edge=g.edge;
+    for(const {level,y,cy,qty} of labels){
+      const color=wallInk(level.dir),selected=s.fixed&&same(level,s.selected);
+      const bg=selected?color:level.dir===1?'#103e55':'#51263f',fg=selected?'#09141f':color;
+      // Keep the last candle clear. The two ends of a crowded band use
+      // matching label rows, with leaders back to the actual price.
+      const x=5,end=x+width;
       c.strokeStyle=color;c.lineWidth=1.5;
+      c.beginPath();c.moveTo(end,cy);c.lineTo(end+15,y);c.lineTo(end+22,y);c.stroke();
+      c.fillStyle=bg;c.beginPath();c.roundRect(x,cy-9,width,18,3);c.fill();
+      c.fillStyle=fg;c.font='600 '+(g.edge<360?10:11)+'px Menlo,monospace';
+      c.fillText(qty,x+width/2,cy,width-7);
+      s.hits.push({x,y:cy-9,w:width,h:18,level});
+      c.font='600 10px Menlo,monospace';
       c.beginPath();c.moveTo(edge-26,y);c.lineTo(edge-17,y);c.lineTo(edge-1,cy);c.stroke();
-      c.fillStyle=selected?color:level.dir===1?'#103e55':'#51263f';
+      c.fillStyle=bg;
       c.fillRect(edge,cy-9,w-edge,18);
       c.fillStyle=color;c.fillRect(edge,cy-9,3,18);
-      c.fillStyle=selected?'#09141f':color;
+      c.fillStyle=fg;
       c.fillText(level.name+' '+level.p.toLocaleString('en-US'),edge+(w-edge+3)/2,cy,w-edge-6);
       s.hits.push({x:edge,y:cy-9,w:w-edge,h:18,level,bandY:y});
-    });
+    }
   }
-  function axis(c,g,w,last){
+  function axis(c,g,w,layout){
     const s=state,a=s.cache;
     if(!a)return;
     if(enabled('levels')||a.walls.length){
       c.save();c.textAlign='center';c.font='600 10px Menlo,monospace';c.textBaseline='middle';
-      const taken=[g.to===g.now?last:null,picked].filter(p=>p!=null).map(g.y)
-        .filter(y=>y>=0&&y<=g.bottom).map(y=>Math.max(10,Math.min(g.bottom-10,y)));
-      wallLabels(c,g,w,taken);
+      const {taken}=layout;
+      wallLabels(c,g,w,layout);
       const order=enabled('levels')?[s.selected,...a.list.filter(l=>!same(l,s.selected))].filter(l=>l&&l.id!=='掛單'):[];
       for(const l of order){
         const y=g.y(l.p),sel=same(l,s.selected);
