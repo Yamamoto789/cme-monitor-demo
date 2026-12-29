@@ -793,6 +793,23 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
   .perpDesk #coreBar #chartType{min-width:65px}
   .perpDesk #coreBar #mapToggle{order:1}
 }
+body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{display:none}
+#drawMenu{width:274px}
+#drawChoices{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#drawChoices button{text-align:left}
+#drawActions{display:flex;gap:5px}
+#drawActions button{flex:auto;font-size:11px}
+#drawChoices button[aria-pressed=true],#coreBar #drawButton[aria-expanded=true]{color:#61ddc7;background:#163439}
+#corePrefs #cvdSplit{width:auto;accent-color:#42d7ba}
+#coreBar #drawButton{color:#a9cefc;white-space:nowrap}
+.perpDesk #corePrefs{flex-wrap:wrap}
+@media(max-width:790px){
+  #instrument{display:grid;grid-template-columns:auto auto;gap:0 6px;align-content:center}
+  #instrument .brandMark{display:none}
+  #instrument #source{padding-block:0;height:20px}
+  #instrument #mode{grid-area:2/1/3/3;font-size:10px;line-height:14px}
+  #instrument #coreLast{grid-area:1/2}
+}
 
 </style>
 <main>
@@ -806,12 +823,22 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 </div>
 <div class="terminalMenu" id="reviewMenu" popover><strong>行情回放 <small>UTC</small></strong></div>
 <div class="terminalMenu" id="feedMenu" popover><strong>Binance 永續合約</strong><small>近 30 日及即時行情 · 聚合成交，無 MBO</small><div id="dataActions"></div></div>
+<div class="terminalMenu" id="drawMenu" popover>
+<strong>繪圖工具 <small>拖曳設定起點與終點</small></strong>
+<div id="drawChoices">
+<button data-tool="pan">✥　游標</button><button data-tool="line">─　水平線</button>
+<button data-tool="segment">╱　直線段</button><button data-tool="ray">↗　射線</button>
+<button data-tool="infinite">⤢　延伸直線</button><button data-tool="box">▭　矩形</button>
+<button data-tool="ruler">↔　量尺</button><button data-tool="range">▥　FRVP</button>
+</div><small>點選標記可拖動或刪除，Esc 取消</small>
+<div id="drawActions"><button id="drawUndo">復原</button><button id="drawDelete">刪除選取</button><button id="drawClear">移除 FRVP</button></div>
+</div>
 <div class="terminalMenu" id="auditMenu" popover><strong>歷史驗證</strong><button id="signalAudit">15m 訊號驗證</button><button id="jointOpen">聯合識別驗證</button></div>
 <header>
-<div class="logo"><i><b></b><b></b><b></b></i><h1>CME Monitor</h1><span class="tag" id="mode">歷史回放</span><span id="coreLast" class="coreOnly"></span></div>
-<div class="row"><small id="saveState" role="status">本機工作區</small><select id="source" aria-label="資料來源"><option value="continuous">BTCUSDT 永續 · 30 日＋即時</option><option value="month">BTCUSDT 永續 · 30 日回放</option><optgroup label="dxFeed · 直接連線測試">
+<div class="logo"><i><b></b><b></b><b></b></i><h1>CME Monitor</h1><span id="coreLast" class="coreOnly"></span></div>
+<div class="row"><small id="saveState" role="status">本機工作區</small><select id="source" aria-label="資料來源"><option value="continuous">BTCUSDT 永續 · Binance 30 日＋串流</option><option value="month">BTCUSDT 永續 · Binance 歷史</option><optgroup label="dxFeed · 直接連線測試">
 <option value="dx:es">ES · dxFeed</option><option value="dx:nq">NQ · dxFeed</option><option value="dx:gc">GC · dxFeed</option>
-<option value="dx:spy">SPY · dxFeed 延遲逐筆</option><option value="dx:aapl">AAPL · dxFeed 延遲逐筆</option></optgroup><option value="btc">BTCUSDT 永續 · 即時深度</option><option value="saved" id="savedSource" disabled hidden>本機回放</option></select><button id="openContract" title="載入 ES、NQ 或 GC 的同一合約多日 Databento CSV / CSV.GZ">匯入 MBO</button><input type="file" id="contractInput" multiple accept=".csv,.gz" hidden><button id="onlineToggle" aria-expanded="false" aria-controls="onlinePanel">歷史逐筆</button><button class="onlyCME" id="mboGo">逐單分析</button><button id="behaviorGo" aria-controls="behaviorPanel">事件回測</button><button id="archiveToggle" aria-expanded="false">行情庫</button><button id="helpBtn">讀圖說明</button><button id="coreToggle">更多工具</button></div>
+<option value="dx:spy">SPY · dxFeed 延遲逐筆</option><option value="dx:aapl">AAPL · dxFeed 延遲逐筆</option></optgroup><option value="btc">BTCUSDT 永續 · Binance 深度</option><option value="saved" id="savedSource" disabled hidden>本機回放</option><optgroup label="CME 即時逐單 · 尚未開通"><option disabled value="rt-rithmic">ES／NQ · Rithmic MBO · 暫時未接入數據</option><option disabled value="rt-dxfeed">ES／NQ · dxFeed MBO · 暫時未接入數據</option></optgroup></select><span class="tag" id="mode" role="status">暫時未接入數據</span><button id="openContract" title="載入 ES、NQ 或 GC 的同一合約多日 Databento CSV / CSV.GZ">匯入 MBO</button><input type="file" id="contractInput" multiple accept=".csv,.gz" hidden><button id="onlineToggle" aria-expanded="false" aria-controls="onlinePanel">歷史逐筆</button><button class="onlyCME" id="mboGo">逐單分析</button><button id="behaviorGo" aria-controls="behaviorPanel">事件回測</button><button id="archiveToggle" aria-expanded="false">行情庫</button><button id="helpBtn">讀圖說明</button><button id="coreToggle">更多工具</button></div>
 </header>
 <nav id="dxPanel" hidden><b id="dxName"></b><strong id="dxState" role="status"></strong><span class="num" id="dxSummary"></span><small id="dxMeta"></small>
 <button id="dxRetry">重新連線</button><button id="dxStop">停止接收</button></nav>
@@ -981,11 +1008,15 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <div id="mapRead"></div><canvas id="liqMap" aria-label="即時掛單量熱圖、成交氣泡、強平標記和右側深度分佈"></canvas></section>
 <div class="left">
 <section>
-<div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="coreSettings" aria-expanded="false">參數</button></div>
+<div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="drawButton" popovertarget="drawMenu">繪圖 ▾</button><button id="coreSettings" aria-expanded="false">參數</button></div>
 <div class="tools coreOnly" id="corePrefs" hidden>
 <label>VRVP<select id="vpStyle"><option value="split">主賣 × 主買</option><option value="volume">總量</option><option value="delta">Delta</option></select></label>
 <label>價值區<select id="vaPct"><option>68</option><option selected>70</option><option>80</option><option>90</option></select>%</label>
 <label>CVD<select id="cvdStyle"><option value="bars">K 線</option><option value="line">收盤線</option></select></label>
+<label class="perpStudy">累計起點<select id="cvdBase"><option value="all">資料起點</option><option value="view">可視區間</option><option value="day">每日 UTC 00:00</option></select></label>
+<label class="perpStudy">比例<select id="cvdScale"><option value="fit">貼合</option><option value="zero">包含零軸</option><option value="sym">零軸對稱</option></select></label>
+<label class="perpStudy"><input id="cvdSplit" type="checkbox">主買／主賣分線</label>
+<button class="perpStudy" id="cvdReset">CVD 歸零</button>
 <label class="onlyCME">冰山 ≥<input type="number" id="iceQty" min="1" max="10000000" value="10">口</label>
 <label class="onlyCME">補量 ≥<select id="iceRefills"><option>1</option><option selected>2</option><option>3</option><option>5</option></select>次</label>
 <label class="onlyCME">停損群 ≥<select id="stopLevels"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>檔</label>
@@ -1180,6 +1211,10 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
 <p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。橙綠色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。藍色熱圖來自本次連線的深度快照。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
 <p><strong>掛單牆</strong>　青色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
+<p><strong>資料來源</strong>　RT 表示該串流正在接收即時資料。Binance 成交與深度各以 3 秒內的最新資料判定，回放時標為非 RT。dxFeed Demo 只顯示實際收到的摘要或延遲成交，未接入 CME 即時 MBO。</p>
+<p><strong>繪圖與 FRVP</strong>　從「繪圖」挑工具，在主圖拖曳。量尺顯示價差、漲跌幅和經過時間。拖動端點可改斜率，Esc 取消，Delete 刪除。FRVP 以選取的首尾 K 線為界，每 1 USDT 累加成交並顯示 POC、VAH、VAL。紫色區間保留原時間，VRVP 獨立跟隨畫面。資料未齊時不估算，近期短區間會自動補數，較長區間請從「資料」載入可視逐筆。</p>
+<p><strong>永續 CVD</strong>　主動買量減主動賣量累計。從「參數」選資料起點、可視首根或每日 UTC 零點，也可從當前行情時間歸零。淨值單位為 mBTC。分線分別累計主動買量與主動賣量（BTC）。只有 K 線總量時畫收盤線。副圖的設定不改變識別用的原始數列。</p>
+<p><strong>掛單牆減量判讀</strong>　只對淨減的牆顯示估計原因。以深度更新的交易時間切分，將每一檔減量與同價、對向主動成交配對，最多配到該檔減量。「疑吃」表示減量可由成交解釋，「疑撤」表示找不到相符成交，「混合」表示部分配對，「待核」表示資料不足。點標籤看累計消耗、未配對減量與增掛。牆降到門檻以下時，事件欄保留最後一次取樣區間的判讀約一分鐘。無法識別個別委託。</p>
 <p><strong>5s 掛量變化</strong>　比較同一側、同一價格區間的最新掛量與 5 秒前的掛量（BTC）。以當時最近一筆深度快照為準。綠色加號表示增加，紅色減號表示減少，0.000 表示持平。資料不足或觀測中斷時顯示「—」。減少可能來自成交、撤單或移價。</p>
 <p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
 <p><strong>歷史反應</strong>　使用已載入且已收盤的 15m K 線。前一根收在範圍外、當根觸及，才計一次。觸及後第 3 根收在另一側算穿越，回到原側算守住，仍在範圍內為未定。觀察區間不重疊。百分比只計同側且結果明確的樣本，至少 5 次才顯示。這是事後統計，並非預測機率。</p>
@@ -2690,6 +2725,7 @@ function paintFootprint(){
   }
   c.beginPath();c.rect(0,0,edge,bottom);c.clip();
   if(unified)recognition.wallBands(c,g,recognition.result.walls);
+  if(r.continuous)drawFixed(c,g);
   if(!coreMode()){paintRange(c,g);if(!compact)drawZones(c,g,buy,sell)}
   if(last!=null&&to===now)dash(0,y(last),edge,y(last),'#8bbafa88');
   if(picked!=null)rect(0,y(picked)-step/2,edge,step,'#ffcc7814');
@@ -2752,7 +2788,7 @@ function paintFootprint(){
     paintBehaviors(c,g);
   }else $('studyHover').textContent='滾輪縮放時間 · 拖曳平移 · 右軸縮放價格 · 雙擊重設';
   if(!visible.length)text(r.month&&r.missing?.length?'尚未取得這段逐筆成交':now===to?'等待成交':'這段時間沒有成交',(edge+Math.max(0,x(from)))/2,bottom/2,sub,12);
-  if(!coreMode())paintMarks(c,g,text);
+  if(!coreMode()||r.continuous)paintMarks(c,g,text);
   if(!r.continuous&&layers.hover?.m!=null){
     const cx=x(layers.hover.peerMs!=null?layers.hover.peerMs/span:layers.hover.m+.5);
     dash(cx,0,cx,bottom,'#cbe0fe99');
@@ -2942,11 +2978,12 @@ fpCanvas.onpointerdown=e=>{
   if(e.button!==0||!fp.g||layers.gesture)return;
   if(queuedWheel)paintFootprint();
   const pt=fpPoint(e),g=fp.g;
-  if(r.continuous&&plotNavigation.startTouch(e,pt))return;
+  if(r.continuous&&layers.tool==='pan'&&plotNavigation.startTouch(e,pt))return;
   if(fp.drag)return;
   fpCanvas.setPointerCapture(e.pointerId);
   // A drag can begin on an event label or a price tag. Select only on release.
   const target=r.continuous&&recognition.on()&&recognition.hitAt(pt);
+  if(r.continuous&&beginMark(e,g,pt))return;
   if(coreMode()){
     const badge=focusDesk.at(pt);
     if(badge){badge.action();return}
@@ -3038,7 +3075,7 @@ fpCanvas.onkeydown=e=>{
   plotNavigation.halt();
   if(e.key==='Escape'){
     cancelLayerGesture();layers.selected=-1;chooseTool('pan');layerControls();
-  }else if(!coreMode()&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeMark();return}
+  }else if((!coreMode()||r.continuous)&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeMark();return}
   else if(e.key==='End'&&r.continuous){e.preventDefault();return followNow(r)}
   else if(e.key==='Home')resetFootprint();
   else if(['+','=','-'].includes(e.key))zoomFpTime(g,e.key==='-'?.8:1.25,g.edge);
@@ -3349,6 +3386,116 @@ $('studyList').onclick=e=>{
   fpCanvas.scrollIntoView({block:'nearest'});
 };
 
+// Drawing geometry is always stored in exchange time and price coordinates.
+function directed(kind){return ['segment','ray','infinite','ruler'].includes(kind)}
+function pathPoints(g,b){
+  const x=g.x(b.t1/g.span),y=g.y(b.p1),dx=g.x(b.t2/g.span)-x,dy=g.y(b.p2)-y;
+  return {x,y,dx,dy};
+}
+function pathHit(g,b,pt){
+  const {x,y,dx,dy}=pathPoints(g,b);
+  const near=(a,b)=>Math.hypot(pt.x-a,pt.y-b)<=6;
+  if(near(x,y))return {corner:1};
+  if(near(x+dx,y+dy))return {corner:2};
+  const t=((pt.x-x)*dx+(pt.y-y)*dy)/(dx*dx+dy*dy);
+  if((t<0&&b.kind!=='infinite')||(t>1&&!['infinite','ray'].includes(b.kind)))return;
+  if(near(x+dx*t,y+dy*t))return {};
+}
+function drawPath(c,g,b,active,text){
+  const {x,y,dx,dy}=pathPoints(g,b);
+  const extend=1+(Math.hypot(g.edge,g.bottom)+Math.hypot(x,y))/Math.max(.001,Math.hypot(dx,dy));
+  const left=b.kind==='infinite'?-extend:0,right=['infinite','ray'].includes(b.kind)?extend:1;
+  c.save();
+  if(b.kind==='ruler'){
+    c.fillStyle=dy<=0?'#32d8ad27':'#ff718629';c.fillRect(x,y,dx,dy);
+    c.strokeStyle=dy<=0?'#57dcb6':'#ff8198';c.setLineDash([4,3]);c.strokeRect(x,y,dx,dy);c.setLineDash([]);
+    const dp=b.p2-b.p1,minutes=Math.abs(b.t2-b.t1)/60000;
+    const str=(dp>0?'+':'')+dp.toFixed(1)+' USDT  '+(dp>0?'+':'')+(100*dp/b.p1).toFixed(2)+'%  '+(minutes>=1440?(minutes/1440).toFixed(1)+'d':minutes>=60?(minutes/60).toFixed(1)+'h':minutes+'m');
+    c.font='600 11px Menlo,monospace';
+    const w=Math.min(g.edge,Math.ceil(c.measureText(str).width)+12);
+    const tx=Math.max(w/2,Math.min(g.edge-w/2,x+dx/2)),ty=Math.max(11,Math.min(g.bottom-11,Math.min(y,y+dy)-14));
+    c.fillStyle='#142a40';c.fillRect(tx-w/2,ty-10,w,20);
+    c.fillStyle='#e9f3ff';c.textAlign='center';c.fillText(str,tx,ty,w-6);
+  }
+  c.beginPath();c.moveTo(x+dx*left,y+dy*left);c.lineTo(x+dx*right,y+dy*right);c.stroke();
+  if(active||b.kind==='ray'){
+    c.fillStyle=c.strokeStyle;
+    for(const a of [0,1]){c.beginPath();c.arc(x+a*dx,y+a*dy,3,0,2*Math.PI);c.fill()}
+  }
+  c.restore();
+}
+$('drawChoices').onclick=e=>{
+  const tool=e.target.closest('button')?.dataset.tool;
+  if(!tool)return;
+  plotNavigation.halt();cancelLayerGesture();layers.selected=-1;chooseTool(tool);layerControls();
+  $('drawMenu').hidePopover();fpCanvas.focus({preventScroll:true});paintFootprint();
+};
+for(const [id,source] of [['drawUndo','undoMark'],['drawDelete','deleteMark'],['drawClear','clearRange']]){
+  $(id).onclick=()=>{$(source).click();$('drawMenu').hidePopover()};
+}
+// Fixed profile stays independent of VRVP. Never fill missing levels using
+// candle midpoints or minute VWAP. Reuse verified quarter ladders when possible.
+function fixedProfile(book,range,area){
+  const stop=Math.min(range.t2,book.time+1),start=range.t1;
+  if(start<book.start||stop<=start)return null;
+  const parts=[];
+  for(let t=quarterAt(start);t<stop;t+=QUARTER){
+    const q=book.quarters.get(t),lo=Math.max(t,start),hi=Math.min(t+QUARTER,stop);
+    if(!q)return null;
+    let part=q;
+    if(lo!==t||hi!==t+QUARTER){
+      if(lo===t&&hi===book.time+1)part=book.partial;
+      else{
+        const tape=q.tape??book.tapes.get(utcDay(t));
+        if(!tape)return null;
+        part=aggregateTicks(tape,lo,hi,0);
+        if(!part)continue;
+      }
+    }
+    if(!part?.rows)return null;
+    parts.push(part);
+  }
+  function* levels(){
+    for(const part of parts)for(const [price,row] of part.rows){
+      if(row.buy)yield {price,ms:part.ms,qty:row.buy,side:'B'};
+      if(row.sell)yield {price,ms:part.ms,qty:row.sell,side:'A'};
+    }
+  }
+  return profile(levels(),start,QUARTER,1,area);
+}
+function drawFixed(c,g){
+  const range=layerRange();
+  if(!range){layers.fixed=null;return}
+  paintRange(c,g);
+  const left=g.x(range.t1/g.span),right=g.x(range.t2/g.span);
+  if(right<=0||left>=g.edge||layers.gesture?.kind==='range')return;
+  const area=+$('vaPct').value/100,stop=Math.min(range.t2,r.time+1);
+  const key=[range.t1,range.t2,stop,area,r.complete.size].join('/');
+  if(layers.fixed?.key!==key||layers.fixed.book!==r||layers.fixed.revision!==r.revision&&(!layers.fixed.dist||stop===r.time+1)){
+    layers.fixed={book:r,key,revision:r.revision,dist:fixedProfile(r,range,area)};
+  }
+  const d=layers.fixed.dist;
+  c.save();c.textAlign='left';c.font='600 10px Menlo,monospace';
+  const x=Math.max(0,left),width=Math.min((right-left)*.55,g.edge*.28),end=Math.min(g.edge,right);
+  if(d?.total){
+    const h=Math.max(1,g.step/g.grid);
+    for(const [p,row] of d.levels){
+      const y=g.y(p);if(y<0||y>g.bottom)continue;
+      const v=width*row.volume/d.max;
+      c.fillStyle=p===d.poc?'#ffcd76':p>=d.val&&p<=d.vah?'#b89af5b5':'#918fbb78';
+      c.fillRect(x,y-h/2,v,h);
+    }
+    for(const p of [d.val,d.vah,d.poc]){
+      c.fillStyle=p===d.poc?'#ffcf78':'#c5a8ff';
+      c.fillRect(x,g.y(p),end-x,1);
+    }
+  }
+  const note=!d?'FRVP · 待逐筆，請在「資料」載入':!d.total?'FRVP · 無成交':'FRVP  VAH '+d.vah+'  POC '+d.poc+'  VAL '+d.val;
+  const w=Math.min(g.edge,c.measureText(note).width+12),tx=Math.min(x,g.edge-w);
+  c.fillStyle='#201c37f5';c.fillRect(tx,21,w,18);c.fillStyle='#dfcfff';c.fillText(note,tx+5,30,w-10);
+  c.restore();
+}
+
 // Bind annotations to the feed instance, time and exchange ticks, never to pixels.
 const layers={book:null,tool:'pan',gesture:null,hover:null,cvdDrag:null,series:new Map(),dist:null};
 const vpCanvas=$('vpCanvas'),cvdCanvas=$('cvdCanvas');
@@ -3357,7 +3504,7 @@ function bindLayers(){
     if(live&&layers.book?.live){
       workspace.notes.anchor=null;workspace.notes.range=null;workspace.notes.history=[];
     }
-    layers.book=r;layers.notes=workspace.notes;
+    layers.fixed=null;cvdAnchor=null;layers.book=r;layers.notes=workspace.notes;
     layers.selected=-1;layers.dist=null;layers.seriesKey=null;
     cancelLayerGesture();chooseTool('pan');
   }
@@ -3379,6 +3526,9 @@ function layerControls(){
   $('deleteMark').disabled=!items[layers.selected];
   $('rangeBar').hidden=!range;
   $('anchorBar').hidden=layers.notes.anchor==null;
+  $('drawUndo').disabled=!history.length;
+  $('drawDelete').disabled=!items[layers.selected];
+  $('drawClear').disabled=!range;
 }
 function rememberMarks(){
   const n=layers.notes;
@@ -3387,6 +3537,10 @@ function rememberMarks(){
 }
 function chooseTool(tool){
   layers.tool=tool;
+  for(const b of $('drawChoices').children){
+    b.setAttribute('aria-pressed',b.dataset.tool===tool);
+    if(b.dataset.tool===tool)$('drawButton').textContent=tool==='pan'?'繪圖 ▾':b.textContent.trim();
+  }
   for(const b of $('drawingModes').children){
     const on=b.dataset.tool===tool;
     b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
@@ -3432,6 +3586,11 @@ function markAt(g,pt){
   const items=layers.notes.items,near=(a,b)=>Math.abs(a-b)<=5;
   for(let i=items.length-1;i>=0;i--){
     const b=items[i];
+    if(directed(b.kind)){
+      const hit=pathHit(g,b,pt);
+      if(hit)return {i,...hit};
+      continue;
+    }
     if(b.kind==='line'){
       if(near(pt.y,g.y(b.p1)))return {i};
       continue;
@@ -3446,7 +3605,7 @@ function markAt(g,pt){
 }
 function layerPoint(g,pt){
   const {m,p}=g.at(pt);
-  return {m:Math.max(g.first,Math.min(g.now,m)),p};
+  return {m:Math.max(g.first,Math.min(g.now,m)),p:r.continuous?Math.round((g.centre+(g.bottom/2-pt.y)*g.grid/g.step)*10)/10:p};
 }
 function beginMark(e,g,pt){
   if(pt.x>=g.edge||pt.y>=g.bottom||e.shiftKey)return false;
@@ -3466,6 +3625,15 @@ function moveMark(pt){
   const d=layers.gesture,{g,start,kind,original:b,corner}=d;
   const curr=layerPoint(g,pt),span=g.span;
   if(kind==='line')d.preview={kind,p1:curr.p};
+  else if(directed(kind)){
+    const at=(curr.m+.5)*span;
+    if(!b)d.preview={kind,t1:(start.m+.5)*span,t2:at,p1:start.p,p2:curr.p};
+    else if(corner)d.preview={...b,['t'+corner]:at,['p'+corner]:curr.p};
+    else{
+      const dt=(curr.m-start.m)*span,dp=curr.p-start.p;
+      d.preview={...b,t1:b.t1+dt,t2:b.t2+dt,p1:b.p1+dp,p2:b.p2+dp};
+    }
+  }
   else if(!b){
     d.preview={kind,t1:Math.min(start.m,curr.m)*span,t2:(Math.max(start.m,curr.m)+1)*span,
       p1:Math.min(start.p,curr.p),p2:Math.max(start.p,curr.p)};
@@ -3485,7 +3653,8 @@ function finishMark(e){
   const d=layers.gesture;
   if(!d||d.id!==e.pointerId)return;
   const n=layers.notes;
-  if(!d.original||JSON.stringify(d.original)!==JSON.stringify(d.preview)){
+  const empty=directed(d.kind)&&d.preview.t1===d.preview.t2&&d.preview.p1===d.preview.p2;
+  if(!empty&&(!d.original||JSON.stringify(d.original)!==JSON.stringify(d.preview))){
     rememberMarks();
     if(d.kind==='range')n.range=d.preview;
     else if(d.original)n.items[layers.selected]=d.preview;
@@ -3511,6 +3680,7 @@ function paintMarks(c,g,text){
     const active=i===layers.selected||b===d?.preview;
     const color=active?'#ffdf96':'#efa94e';
     c.fillStyle=c.strokeStyle=color;c.lineWidth=active?2:1.25;
+    if(directed(b.kind)){drawPath(c,g,b,active,text);return}
     if(b.kind==='line'){
       const y=g.y(b.p1);
       c.fillRect(0,y,g.edge,active?2:1);
@@ -3615,13 +3785,50 @@ function drawSideProfile(g,hit){
   }
   vpCanvas.setAttribute('aria-label',(range?'固定':'可視')+'成交分佈，量 '+studyQty(d.total)+'，VAH '+fmt(d.vah)+'，POC '+fmt(d.poc)+'，VAL '+fmt(d.val));
 }
+// CVD display choices never change the raw series used by recognition.
+let cvdAnchor=null;
+$('cvdReset').onclick=()=>{
+  if(!r.continuous||r.waiting&&cvdAnchor?.book!==r)return;
+  cvdAnchor=cvdAnchor?.book===r?null:{book:r,time:r.time,volume:r.volume,delta:r.cvd};
+  paintFootprint();
+};
+$('cvdBase').onchange=()=>{cvdAnchor=null};
+function cvdView(g){
+  const mode=$('cvdBase').value,anchor=cvdAnchor?.book===r?cvdAnchor:null;
+  const rows=[];
+  let start=null,previousDay;
+  for(const b of g.visible){
+    const c=layers.series.get(b.m),ms=b.m*g.span;
+    if(!c||anchor&&(ms+g.span<=anchor.time||r.time<anchor.time))continue;
+    const day=utcDay(ms),session=r.quarters.get(day);
+    start??={delta:c.open,volume:c.priorVolume};
+    const base=anchor??(mode==='view'?start:mode==='day'&&session?
+      {delta:session.priorCvd,volume:session.priorVolume}:{delta:0,volume:0});
+    const partial=anchor&&ms<=anchor.time;
+    const close=c.close-base.delta,volume=c.priorVolume+b.volume-base.volume;
+    rows.push({m:b.m,open:partial?0:c.open-base.delta,close,
+      low:partial?Math.min(0,close):c.low-base.delta,high:partial?Math.max(0,close):c.high-base.delta,
+      pending:c.pending||!!partial,reset:!anchor&&mode==='day'&&day!==previousDay,
+      buy:(volume+close)/2,sell:(volume-close)/2});
+    previousDay=day;
+  }
+  return rows;
+}
 function drawCvd(g,hit,buy,sell){
   if(cvdCanvas.hidden||document.body.classList.contains('panesClosed'))return;
   const {c,w,h,label}=layerCanvas(cvdCanvas);
-  const bars=g.visible.map(b=>layers.series.get(b.m)).filter(Boolean);
-  const at=layers.hover?.m??hit?.m,bar=at==null?bars.at(-1):layers.series.get(at);
-  const high=bars.length?Math.max(...bars.map(b=>b.high)):0;
-  const low=bars.length?Math.min(...bars.map(b=>b.low)):0;
+  const split=r.continuous&&$('cvdSplit').checked,scale=r.continuous?$('cvdScale').value:'fit';
+  const bars=r.continuous?cvdView(g):g.visible.map(b=>layers.series.get(b.m)).filter(Boolean);
+  const at=layers.hover?.m??hit?.m,bar=at==null?bars.at(-1):bars.find(b=>b.m===at);
+  let high=bars.length?Math.max(...bars.map(b=>split?Math.max(b.buy,b.sell):b.high)):0;
+  let low=bars.length?Math.min(...bars.map(b=>split?Math.min(b.buy,b.sell):b.low)):0;
+  if(scale==='sym'){high=Math.max(Math.abs(high),Math.abs(low));low=-high}
+  if(scale==='zero'){high=Math.max(high,0);low=Math.min(low,0)}
+  if(r.continuous){
+    const reset=$('cvdReset'),name=cvdAnchor?.book===r?'取消歸零':'CVD 歸零';
+    if(reset.textContent!==name)reset.textContent=name;
+    reset.disabled=r.waiting&&cvdAnchor?.book!==r;
+  }
   const pad=h<67?5:12;
   const y=n=>high===low?h/2:pad+(high-n)*(h-2*pad)/(high-low);
   const middle=g.edge+(w-g.edge)/2;
@@ -3632,12 +3839,24 @@ function drawCvd(g,hit,buy,sell){
     if(m===at){c.fillStyle='#aacfff12';c.fillRect(g.x(m),0,g.width,h)}
   }
   if(high>0&&low<0){c.fillStyle='#68809c';c.fillRect(0,y(0),g.edge,1)}
-  if(coreMode()&&($('cvdStyle').value==='line'||bars.some(b=>b.pending))){
+  if(split){
+    for(const key of ['buy','sell']){
+      c.fillStyle=c.strokeStyle=key==='buy'?buy:sell;c.lineWidth=1.6;
+      let prev;
+      for(const b of bars){
+        const x=g.x(b.m+.5),cy=y(b[key]);
+        if(prev&&!b.reset&&prev.m+1===b.m){
+          c.beginPath();c.moveTo(g.x(prev.m+.5),y(prev[key]));c.lineTo(x,cy);c.stroke();
+        }
+        c.beginPath();c.arc(x,cy,1.7,0,2*Math.PI);c.fill();prev=b;
+      }
+    }
+  }else if(coreMode()&&($('cvdStyle').value==='line'||bars.some(b=>b.pending))){
     let prev=null;
     for(const b of bars){
       const x=g.x(b.m+.5),cy=y(b.close);
       c.fillStyle=c.strokeStyle=b.close>=b.open?buy:sell;
-      if(prev&&prev.m+1===b.m){
+      if(prev&&!b.reset&&prev.m+1===b.m){
         c.lineWidth=1.8;c.beginPath();c.moveTo(g.x(prev.m+.5),y(prev.close));c.lineTo(x,cy);c.stroke();
       }
       c.beginPath();c.arc(x,cy,h<67?1.7:2.7,0,Math.PI*2);c.fill();prev=b;
@@ -3656,7 +3875,15 @@ function drawCvd(g,hit,buy,sell){
   c.restore();
   c.fillStyle='#132135';c.fillRect(g.edge,1,w-g.edge,h);
   const narrow=w-g.edge<120;
-  label('CVD',middle,h<67?h*.3:14,'#99baf4','center',11);
+  if(split){
+    const value=n=>(n/1e8).toLocaleString('en-US',{maximumFractionDigits:3});
+    label('買 '+(bar?value(bar.buy):'—'),middle,h*.3,buy,'center',11,w-g.edge-5);
+    label('賣 '+(bar?value(bar.sell):'—'),middle,h*.7,sell,'center',11,w-g.edge-5);
+    cvdCanvas.setAttribute('aria-label',bar?'主買 '+value(bar.buy)+' BTC · 主賣 '+value(bar.sell)+' BTC':'無成交');
+    return;
+  }
+  const title=!r.continuous?'CVD':cvdAnchor?.book===r?'CVD 歸零':({all:'CVD',day:'CVD 日內',view:'CVD 可視'})[$('cvdBase').value];
+  label(title,middle,h<67?h*.3:14,'#99baf4','center',11);
   label(bar?studyDelta(bar.close):'—',middle,h<67?h*.7:34,'#f0f6ff','center',h<67?12:14,w-g.edge-6);
   if(bar){
     if(h>=117)for(const [i,k] of ['open','high','low'].entries()){
@@ -4037,7 +4264,8 @@ function loadDesk(){
   for(const [i,[btn,id]] of panes.entries())paneToggle(btn,$(id),data.panes?.[i]??(btn!=='toggleCompare'));
   $('fpPanel').classList.toggle('noCvd',cvdCanvas.hidden);
   const items=Array.isArray(data.items)?data.items.filter(b=>b&&Number.isFinite(b.p1)&&
-    (b.kind==='line'||b.kind==='box'&&validPair(b)&&Number.isFinite(b.p2))):[];
+    (b.kind==='line'||b.kind==='box'&&validPair(b)&&Number.isFinite(b.p2)||
+      directed(b.kind)&&validTime(b.t1)&&validTime(b.t2)&&Number.isFinite(b.p2))):[];
   workspace.notes={items,range:validPair(data.range)?data.range:null,anchor:validTime(data.anchor)?data.anchor:null,history:[]};
   layers.book=null;desk.key=null;
   if(coreMode())data.mode='footprint';
@@ -6270,7 +6498,7 @@ function stopMonth(){
 }
 async function loadMonth(continuous=false){
   const ctrl=monthRequest=new AbortController(),signal=ctrl.signal;
-  $('mode').textContent='載入最近 30 日';
+  $('mode').textContent='Binance · 暫時未接入數據';
   $('coreLast').textContent='';
   document.body.classList.add('monthPending');
   display(false,'BTCUSDT 永續 · 確認 Binance 最新完整交易日…');
@@ -6291,7 +6519,7 @@ async function loadMonth(continuous=false){
   }catch(error){
     if(signal.aborted)return;
     monthRequest=null;
-    $('mode').textContent='未載入';
+    $('mode').textContent='Binance · 暫時未接入數據';
     display(false,'無法讀取最近 30 日 · '+error.message+'。可重試或選「歷史逐筆」載入其他日期。');
     $('monthRetry').hidden=false;
   }
@@ -6374,7 +6602,7 @@ function recentBar(book,m,span,grid){
     const q=book.quarters.get(first);
     const before=aggregateTicks(tape,first,start,q.priorCvd);
     const part=aggregateTicks(tape,start,stop,q.priorCvd+(before?.delta||0));
-    if(part)parts.push(part);
+    if(part)parts.push({...part,priorVolume:q.priorVolume+(before?.volume||0)});
   }else{
     for(let t=start;t<stop;t+=QUARTER){
       const q=t+QUARTER<=stop?book.quarters.get(t):book.partial;
@@ -6386,7 +6614,7 @@ function recentBar(book,m,span,grid){
   const level=p=>Math.floor(p/grid)*grid;
   const b={m,grid,raw,open:level(raw.open),close:level(raw.close),high:level(raw.high),low:level(raw.low),
     volume:0,delta:0,count:0,rows:new Map(),pending:parts.some(p=>!p.rows)||book.waiting&&stop===book.time+1};
-  const c={m,open:parts[0].priorCvd,pending:b.pending};
+  const c={m,open:parts[0].priorCvd,priorVolume:parts[0].priorVolume??(book.quarters.get(quarterAt(start)).priorVolume),pending:b.pending};
   for(const p of parts){
     b.volume+=p.volume;b.delta+=p.delta;b.count+=p.count;
     if(!b.pending)for(const [price,row] of p.rows){
@@ -6460,7 +6688,13 @@ function requestVisibleDays(book,from,to,span){
   const button=$('monthMore'),status=$('monthState');
   $('monthDates').textContent=dateUtc(book.start)+' – '+dateUtc(book.end)+' UTC';
   const days=missing.filter(t=>t<book.archiveStop).length,quarters=missing.length-days;
-  const many=(book.continuous&&!$('pastControls').hidden&&span>=QUARTER||days>2||quarters>(span===3600000?32:10))&&!book.bulk;
+  // A short fixed profile can request just its selected quarters. Do not
+  // opt into a whole viewport or a multi-day archive download.
+  const fixed=book.continuous&&layers.notes?.range;
+  const needed=fixed&&fixed.t2-fixed.t1<=8*QUARTER?
+    missing.find(t=>t>=book.archiveStop&&t<fixed.t2&&t+QUARTER>fixed.t1):undefined;
+  if(needed!=null&&!book.waiting&&!book.bulk)missing.unshift(...missing.splice(missing.indexOf(needed),1));
+  const many=(book.continuous&&!$('pastControls').hidden&&span>=QUARTER||days>2||quarters>(span===3600000?32:10))&&!book.bulk&&needed==null;
   button.hidden=!missing.length;
   if(!missing.length){
     status.textContent=book.continuous?'可視區成交已接續':'可視區逐筆已核對 · 30 日成交 '+num(book.tradeCount)+' 筆';
@@ -6581,7 +6815,7 @@ function followNow(book){
 }
 function updateStreamControls(book){
   $('liveEdge').hidden=book.follow&&fp.right==null;
-  $('mode').textContent=!book.follow?'回放':book.connected?'即時':book.stopped?'已停止':'同步中';
+
   terminalUI.status(book);
   if(!playing)$('play').textContent=book.follow?'Ⅱ 暫停':'▶ 播放';
 }
@@ -6658,6 +6892,7 @@ function startContinuous(book){
     cleanup();book.stopped=false;
     const controller=new AbortController(),signal=controller.signal;
     const current=session={controller};
+    book.tradeEpoch=(book.tradeEpoch||0)+1;
     const pending=[];
     let ready=false,seen=Date.now(),dirty=false;
     state('連線中…');
@@ -6742,7 +6977,7 @@ function startContinuous(book){
         try{
           const a=JSON.parse(e.data);
           if(a.e!=='aggTrade'||a.s!=='BTCUSDT'||(a.st!=null&&a.st!==1))throw Error('成交商品異常');
-          const t=streamRow(a);futuresDesk.print(book,t);
+          const t=streamRow(a);futuresDesk.print(book,t,a.nq);
           seen=Date.now();
           if(ready){appendTick(book,t);dirty=true}
           else{
@@ -6768,6 +7003,84 @@ function startContinuous(book){
   return ()=>{closed=true;cleanup();toggle.onclick=null};
 }
 $('liveEdge').onclick=()=>{if(r.continuous)followNow(r)};
+
+// Compare accepted book updates and normal aggregate trades in transaction
+// time. One trade belongs to one (previous T, current T] interval, at one
+// exchange price. The 1 USDT display bucket is only used after matching.
+class WallFlow {
+  constructor(){this.steps=[];this.prints=[];this.exits=[]}
+  depth(session,msg,changes){
+    const a=this.steps,prev=a.at(-1);
+    if(!Number.isSafeInteger(msg.T)||prev&&(session!==prev.session||msg.pu!==prev.seq||
+       msg.T<=prev.time||msg.T-prev.time>1400)){
+      a.length=0;this.exits=[];
+      if(!Number.isSafeInteger(msg.T))return;
+    }
+    a.push({session,seq:msg.u,time:msg.T,changes});
+    while(a.length>250||a[0].time<msg.T-15000)a.shift();
+  }
+  trade(t,nq,epoch){
+    const a=this.prints,prev=a.at(-1);
+    if(prev&&(prev.epoch!==epoch||prev.id+1!==t.id||t.ms<prev.ms))a.length=0;
+    const normal=nq==null||nq===''?NaN:Math.round(Number(nq)*1e8);
+    a.push({epoch,id:t.id,time:t.ms,p:t.exact,dir:t.side==='B'?-1:1,
+      q:Number.isSafeInteger(normal)&&normal>=0&&normal<=t.qty?normal:null});
+    if(a.length>30000||a[0].time<t.ms-16000){
+      let i=Math.max(0,a.length-28000);
+      while(a[i].time<t.ms-15000)i++;
+      a.splice(0,i);
+    }
+  }
+  analyze(from,to,wall,online){
+    if(!online||!from||!to||from.session!==to.session)return null;
+    const a=this.steps,prints=this.prints;
+    const lo=a.findIndex(t=>t.seq===from.seq&&t.session===from.session);
+    const hi=a.findIndex(t=>t.seq===to.seq&&t.session===to.session);
+    if(lo<0||hi<=lo||!prints.length||prints[0].time>a[lo].time)return null;
+    const {price,dir}=wall,side=dir===1?'bid':'ask';
+    let j=prints.findIndex(t=>t.time>a[lo].time),add=0,drop=0,matched=0;
+    if(j<0)return null;
+    for(let k=lo+1;k<=hi;k++){
+      const step=a[k],fills=new Map();
+      while(j<prints.length&&prints[j].time<=step.time){
+        const t=prints[j++];
+        if(t.dir===dir&&Math.floor(t.p)===price){
+          if(t.q==null)return null;
+          fills.set(t.p,(fills.get(t.p)||0)+t.q);
+        }
+      }
+      for(const ch of step.changes){
+        if(ch.dir!==dir||Math.floor(ch.p)!==price)continue;
+        if(ch.diff>0){add+=ch.diff;continue}
+        if(prints.at(-1).time<=step.time)return null; // wait for tape coverage
+        const q=Math.min(-ch.diff,fills.get(ch.p)||0);
+        if(q)fills.set(ch.p,fills.get(ch.p)-q);
+        drop-=ch.diff;matched+=q;
+      }
+    }
+    const net=Math.round((to[side][price-to.lo]-from[side][price-from.lo])*1e8);
+    if(!drop||net!==add-drop)return null;
+    return {eat:matched/1e8,pull:(drop-matched)/1e8,add:add/1e8,
+      label:matched===0?'疑撤':matched===drop?'疑吃':'混合'};
+  }
+  update(d,previous,walls,f,threshold){
+    const frames=d.frames,online=d.book.connected,prev=previous?.frame;
+    if(prev&&previous.threshold===threshold&&prev.session===f.session&&f.ms>prev.ms&&f.ms-prev.ms<=1400){
+      for(const w of previous.walls){
+        const i=w.price-f.lo,size=f[w.dir===1?'bid':'ask'][i];
+        if(Number.isFinite(f.levels[i])&&size<threshold){
+          this.exits.push({wall:w,from:prev,to:f,size,result:null});
+        }
+      }
+    }
+    this.exits=this.exits.filter(e=>e.to.session===f.session&&f.ms-e.to.ms<60000).slice(-20);
+    for(const e of this.exits)if(!e.result&&f.ms-e.to.ms<6000)
+      e.result=this.analyze(e.from,e.to,e.wall,online);
+    const base=frames.findLast(t=>t.ms<=f.ms-5000);
+    for(const w of walls)if(w.change5s<0)w.flow=this.analyze(base,f,w,online);
+  }
+}
+if(typeof module!=='undefined')module.exports={WallFlow};
 
 // Confirmed bars only. Fixed-price history describes prior reactions, not forecasts.
 function levelReactions(rows,p,tolerance){
@@ -6948,6 +7261,7 @@ const recognition=(()=>{
     }
     const top=walls.sort((a,b)=>b.size-a.size).slice(0,5);
     for(const wall of top)wall.change5s=wallChange5s(d.frames,wall);
+    d.wallFlow.update(d,cached,top,f,threshold);
     state.wallScan={frame:f,threshold,walls:top};
     return state.wallScan.walls;
   }
@@ -7049,6 +7363,11 @@ const recognition=(()=>{
     }
     if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'強平快照 '+amt(t.usd)});
     for(const t of walls)active.push({m:g.now,ms:t.start,name:wallName(t.dir),wall:true,dir:t.dir,price:t.price,why:wallSummary(t)+' · 1 USDT 價格區間 · 連續達標至少 3 秒'});
+    if(latest&&enabled('walls'))for(const e of d.wallFlow.exits){
+      if(e.to.ms>end||e.to.ms<g.bounds[0])continue;
+      const t=e.wall,why=wallName(t.dir)+(e.size?'降至門檻下':'歸零')+' · '+fmtSize(t.size)+' → '+fmtSize(e.size)+' BTC · '+flowSummary(e.result);
+      active.push({m:Math.floor(e.to.ms/g.span),ms:e.to.ms,exit:true,name:wallName(t.dir)+' · '+(e.result?.label??'待核'),dir:t.dir,price:t.price,why});
+    }
     active=active.map(e=>e.name==='假突破'?{...e,name:'刺穿收回'}:e);
     const joint=jointFlow.events(d,g,end,s.config.scanDelta);
     if(g.span===QUARTER&&!['all','off'].includes($('jointMode').value))active=[];
@@ -7058,14 +7377,16 @@ const recognition=(()=>{
     if(!s.fixed)s.selected=nearest.find(l=>l.id!=='掛單')||nearest[0];
     else if(s.selected.id==='掛單'){
       const current=list.find(l=>same(l,s.selected));
-      s.selected=current?{...current,at:s.selected.at}:{...s.selected,why:'已固定價位 · 目前未顯示該掛單牆'};
+      const exit=active.find(e=>e.exit&&e.price===s.selected.p&&e.dir===s.selected.dir&&e.ms>=s.selected.ms);
+      s.selected=current?{...current,at:s.selected.at}:{...s.selected,why:exit?.why??'已固定價位 · 目前未顯示該掛單牆'};
     }
     if(s.selected&&!list.some(l=>same(l,s.selected)))list.unshift(s.selected);
     return s.cache={key,list,rows,events:active,turns,last,atr,trend,zones,buckets,size,walls,end};
   }
   const fmtSize=n=>n.toFixed(3);
   const fmtChange=n=>n==null?'—':(n>0?'+':'')+fmtSize(n);
-  const wallSummary=t=>fmtSize(t.size)+' BTC · '+(t.change5s==null?'5 秒資料不足':'5 秒淨變化 '+fmtChange(t.change5s)+' BTC');
+  const flowSummary=f=>f?'估計成交消耗 '+fmtSize(f.eat)+' · 疑似撤單或移價 '+fmtSize(f.pull)+' · 增掛 '+fmtSize(f.add)+' BTC':'成交與深度尚未對齊，無法判定';
+  const wallSummary=t=>fmtSize(t.size)+' BTC · '+(t.change5s==null?'5 秒資料不足':'5 秒淨變化 '+fmtChange(t.change5s)+' BTC')+(t.change5s<0?' · '+flowSummary(t.flow):'');
   const same=(a,b)=>a&&b&&a.p===b.p&&a.id===b.id&&(a.id!=='掛單'||a.dir===b.dir);
   // The dashed glow projects the current price across the chart. Only the
   // solid segment describes time observed in the live depth stream.
@@ -7182,7 +7503,7 @@ const recognition=(()=>{
     const layout=wallLayout(g,last);
     const placed=[];
     for(const e of a.events){
-      if(e.wall)continue;
+      if(e.wall||e.exit)continue;
       const px=g.x(e.m+.5),py=g.y(e.price),large=e.name==='大買'||e.name==='大賣';
       if(px<0||px>g.edge||py<0||py>g.bottom)continue;
       const color=ink(e.dir);
@@ -7231,32 +7552,37 @@ const recognition=(()=>{
         slot??=pos;
       }
       if(slot==null)continue;
-      taken.push(slot);slots.push(slot);labels.push({level,y,qty:fmtSize(wall.size)+' BTC',change:wall.change5s});
+      taken.push(slot);slots.push(slot);labels.push({level,y,qty:fmtSize(wall.size)+' BTC',change:wall.change5s,cause:wall.change5s<0?wall.flow?.label??'待核':''});
     }
     labels.sort((a,b)=>a.y-b.y||a.level.dir-b.level.dir);slots.sort((a,b)=>a-b);
     labels.forEach((label,i)=>label.cy=slots[i]);
-    const width=Math.min(g.edge*.56,g.edge<360?124:148);
+    const width=Math.min(g.edge*.69,(g.edge<360?124:148)+(labels.some(l=>l.cause)?(g.edge<360?24:33):0));
     return {taken,labels,width};
   }
   function wallLabels(c,g,w,{labels,width}){
     const s=state,edge=g.edge;
-    for(const {level,y,cy,qty,change} of labels){
+    for(const {level,y,cy,qty,change,cause} of labels){
       const color=wallInk(level.dir),selected=s.fixed&&same(level,s.selected);
       const bg=selected?color:level.dir===1?'#103e55':'#51263f',fg=selected?'#09141f':color;
       // Keep the last candle clear. The two ends of a crowded band use
       // matching label rows, with leaders back to the actual price.
-      const x=5,end=x+width;
+      const x=5,base=Math.min(width,g.edge<360?124:148),end=x+(cause?width:base);
       c.strokeStyle=color;c.lineWidth=1.5;
       c.beginPath();c.moveTo(end,cy);c.lineTo(end+15,y);c.lineTo(end+22,y);c.stroke();
-      c.fillStyle=bg;c.beginPath();c.roundRect(x,cy-9,width,18,3);c.fill();
-      const split=x+width*.52;
+      c.fillStyle=bg;c.beginPath();c.roundRect(x,cy-9,end-x,18,3);c.fill();
+      const split=x+base*.52;
       c.fillStyle=fg;c.font='600 '+(g.edge<360?10:11)+'px Menlo,monospace';
       c.fillText(qty,(x+split)/2,cy,split-x-6);
       c.fillStyle=change>0?'#10362f':change<0?'#42252b':'#182537';
       c.beginPath();c.roundRect(split,cy-9,end-split,18,[0,3,3,0]);c.fill();
       c.fillStyle=change>0?'#6befb0':change<0?'#ff9690':'#a8b9ce';
-      c.fillText('5s '+fmtChange(change),(split+end)/2,cy,end-split-6);
-      s.hits.push({x,y:cy-9,w:width,h:18,level});
+      const cut=cause?x+Math.min(base,width*.82):end;
+      c.fillText('5s '+fmtChange(change),(split+cut)/2,cy,cut-split-5);
+      if(cause){
+        c.fillStyle=cause==='成交'?'#7be5da':cause==='疑撤'?'#ffcd83':'#d3dafa';
+        c.fillText(cause,(cut+end)/2,cy,end-cut-3);
+      }
+      s.hits.push({x,y:cy-9,w:end-x,h:18,level});
       c.font='600 10px Menlo,monospace';
       c.beginPath();c.moveTo(edge-26,y);c.lineTo(edge-17,y);c.lineTo(edge-1,cy);c.stroke();
       c.fillStyle=bg;
@@ -8460,7 +8786,7 @@ const smartDOM=(()=>{
 // when changing feeds so the offline workspace keeps its own layout and bindings.
 const terminalUI=(()=>{
   const slots=[],body=document.body;
-  const menus=['reviewMenu','feedMenu','auditMenu'];
+  const menus=['reviewMenu','feedMenu','auditMenu','drawMenu'];
   const menuObserver=new ResizeObserver(reposition);
   const side=$('sideButton');
   let folded=false;
@@ -8512,7 +8838,7 @@ const terminalUI=(()=>{
   }
   function open(){
     $('terminalBar').hidden=false;
-    for(const id of ['source','coreLast','mode'])move(id,'instrument');
+    for(const id of ['source','mode','coreLast'])move(id,'instrument');
     move('mapToggle','coreBar','coreSettings');
     move('derivBar','terminalBar','terminalActions');
     move('offline','reviewMenu');
@@ -8537,7 +8863,14 @@ const terminalUI=(()=>{
   function status(book){
     if(!slots.length)return;
     const mode=$('mode'),warn=book.failure||book.paused||/待核對|缺值|重連/.test($('liveState').textContent);
-    mode.dataset.feed=!book.follow?'replay':book.stopped?'stopped':book.connected&&!warn?'live':'waiting';
+    const d=futuresDesk.data,now=Date.now();
+    const trades=book.connected&&book.lastId!=null&&now-book.end<3000&&now>=book.end-1000;
+    const depth=d?.depth&&d.frames.at(-1)?.session===d.session&&Math.abs(now-d.frames.at(-1).ms)<3000;
+    const message=!book.follow?'回放 · 非 RT':book.stopped?'已停止 · 非 RT':
+      trades&&depth?'RT · 成交＋深度':trades?'成交 RT · 深度待接':depth?'深度 RT · 成交待接':'暫時未接入數據';
+    const text='Binance · '+message;
+    if(mode.textContent!==text)mode.textContent=text;
+    mode.dataset.feed=!book.follow?'replay':book.stopped?'stopped':trades&&depth&&!warn?'live':'waiting';
     mode.title=$('liveState').textContent;
     const trigger=$('feedButton');
     trigger.classList.toggle('warning',!!warn);
@@ -8655,7 +8988,7 @@ const futuresDesk=(()=>{
     for(const id of ['derivBar','liquidity','derivChart','derivDetail','liqLog'])$(id).hidden=true;
   }
   function open(book){
-    desk={book,oi:new Map(),rates:[],liq:[],frames:[],trades:[],sum:0,seen:new Set(),split:false};
+    desk={book,wallFlow:new WallFlow(),oi:new Map(),rates:[],liq:[],frames:[],trades:[],sum:0,seen:new Set(),split:false};
     document.body.classList.add('perpDesk');
     for(const id of ['derivBar','liquidity','derivChart'])$(id).hidden=false;
     pastDepth.open(desk);recognition.open(desk);$('liquidity').hidden=true;
@@ -8764,13 +9097,19 @@ const futuresDesk=(()=>{
       function accept(book,t){
         const seq=book.seq;
         // Track actual insertions even when the previous tenth price moves.
-        const fresh={B:new Set(),A:new Set(),ms:t.T};
+        const fresh={B:new Set(),A:new Set(),ms:t.T},changes=[];
         for(const [side,rows] of [['B',t.b],['A',t.a]]){
-          for(const [px,q] of rows)if(+q>0&&!book.raw[side].has(+px))fresh[side].add(+px);
+          for(const [px,q] of rows){
+            const p=+px,old=book.raw[side].get(p)||0;
+            if(+q>0&&!old)fresh[side].add(p);
+            const diff=Math.round(+q*1e8)-old;
+            if(diff&&p>=book.low&&p<=book.high)changes.push({p,diff,dir:side==='B'?1:-1});
+          }
         }
         book.diff(t,t.E);
         if(book.frames&&seq!==book.seq){
           if(book.raw.B.size<100||book.raw.A.size<100)throw Error('深度範圍不足，重新同步');
+          d.wallFlow.depth(d.session,t,changes);
           smartDOM.capture(d,book,t.E,fresh);
         }
         if(book.frames&&t.u===book.seq&&(!d.frames.length||t.E-d.frames.at(-1).ms>=450))sample(d,book,t.E);
@@ -8788,7 +9127,7 @@ const futuresDesk=(()=>{
         pending=[];d.depth=b;
       }).catch(()=>{if(valid()&&generation===token)fail()});
     },()=>{generation++;pending=[];loading=false;d.depth=null;smartDOM.clear()},8000);
-    repeat(()=>{ticker();heat();recognition.update(d);smartDOM.tick()},500);
+    repeat(()=>{terminalUI.status(d.book);ticker();heat();recognition.update(d);smartDOM.tick()},500);
   }
   function sample(d,b,ms){
     const mid=(b.bbo.A+b.bbo.B)/2,lo=Math.floor(mid)-125,levels=new Float32Array(251),bid=new Float64Array(251),ask=new Float64Array(251);
@@ -8799,13 +9138,14 @@ const futuresDesk=(()=>{
       ask[i]=(b.levels.get('A'+p)?.size||0)/1e8;
       levels[i]=bid[i]+ask[i];
     }
-    d.frames.push({ms,mid,lo,levels,bid,ask,session:d.session});
+    d.frames.push({ms,mid,lo,levels,bid,ask,session:d.session,seq:b.seq});
     while(d.frames.length>1400||d.frames[0]?.ms<ms-600000)d.frames.shift();
   }
-  function print(book,t){
+  function print(book,t,nq){
     if(!active||desk?.book!==book)return;
     const a=desk.trades;
     if(a.at(-1)?.id>=t.id)return;
+    desk.wallFlow.trade(t,nq,book.tradeEpoch);
     a.push(t);smartDOM.trade(desk,t);
     if(a.length>50000||a[0].ms<t.ms-610000){
       let i=Math.max(0,a.length-48000);while(a[i]?.ms<t.ms-600000)i++;a.splice(0,i);
@@ -10079,6 +10419,7 @@ function dxConnect(tape){
     closed=true;clearInterval(timer);ws.onclose=ws.onerror=ws.onmessage=ws.onopen=null;ws.close();
     $('dxStop').disabled=true;
     if(reason){
+      $('mode').textContent=stocked?'dxFeed Demo · 已停止 · 非 RT':'dxFeed Demo · 暫時未接入數據';
       state.textContent=reason;state.className='gold';
       if(stocked)meta.textContent=stamp(tape.time)+' UTC · '+num(tape.trades.length)+' 筆 · 已凍結 · 無 MBO';
       if(!stocked)display(false,'沒有可繪製的逐筆成交。請重新連線或切換資料來源。');
@@ -10093,6 +10434,7 @@ function dxConnect(tape){
     if(now-seen>65000||(!opened&&now-start>15000))return end('連線逾時');
     if(now-lastBeat>20000&&authorized){send('KEEPALIVE',0);lastBeat=now}
     const n=tape.trades.length;
+    $('mode').textContent='dxFeed Demo · '+(n?'延遲 · 非 RT':summary?'僅日摘要 · 非 RT':'暫時未接入數據');
     if(n){
       const lag=Math.round((now-tape.time)/1000);
       state.className=now-tradeAt>20000?'gold':'green';
@@ -10163,7 +10505,7 @@ const empty=(msg,n=5)=>'<tr><td colspan="'+n+'" class="muted">'+msg+'</td></tr>'
 function config(){
   resetFootprint();
   $('coreLast').textContent='';
-  $('mode').textContent=r.month?'Binance 永續 · 歷史回放':dayActive()?'永續 · 整日回放':onlineActive()?'永續聚合成交':archived?'本機回放':live?'永續測試':'歷史回放';
+  $('mode').textContent=r.month?'Binance · 回放 · 非 RT':dayActive()?'整日回放 · 非 RT':onlineActive()?'Binance 歷史 · 非 RT':archived?'本機回放 · 非 RT':live?'Binance · 暫時未接入數據':'Databento · 歷史 MBO · 非 RT';
   $('queueTitle').textContent=live?'價位深度':'逐單掛量 · MBO';
   $('watchTitle').textContent=live?'大額價位':'大額掛單';
   $('watchHint').textContent=live?'每列為一個價位桶的可見總量，無個別訂單 ID。':'依目前剩餘量排序。點選追蹤 ID，≥ 表示初始快照已存在。範圍以買一為中心，單位 Tick。';
@@ -10380,7 +10722,7 @@ function connect(book=null){
   $('alertUnit').textContent=live?unit():'口';
   document.body.classList.toggle('live',live);config();dayNav(book);loadDesk();
   if(dx){
-    $('mode').textContent='dxFeed Demo';
+    $('mode').textContent='dxFeed Demo · 暫時未接入數據';
     display(false,'等待 dxFeed 有效逐筆成交…');
     try{shutdown=dxConnect(r)}catch{display(false,'無法連線至 dxFeed');$('dxState').textContent='連線失敗'}
     return;
@@ -10395,6 +10737,7 @@ function connect(book=null){
   display(false,'正在建立 Binance 永續訂單簿…');$('feed').textContent='同步中';
   shutdown=streamPerpetual((book,msg)=>{
     $('feed').textContent=msg;
+    $('mode').textContent=!book?'Binance · 暫時未接入數據':msg.includes('已停止')?'Binance · 非 RT':book.age<3000?'Binance · RT 深度':'Binance · 深度待同步';
     if(!book){endPeer();resetFootprint();picked=focused=pinned=null;pan=0;display(false,msg);return}
     const resumed=!stocked;
     r=book;display(true,'');
@@ -10404,7 +10747,7 @@ function connect(book=null){
     draw();
   });
 }
-$('disconnect').onclick=()=>{endPeer();shutdown?.();shutdown=null;if($('compareSymbol').value==='eth'){$('compareStatus').textContent='已停止';if(stocked&&fp.g&&mode==='footprint')paintFootprint()}$('feed').textContent='已停止';$('lag').textContent='';if(!stocked)display(false,'已停止接收')};
+$('disconnect').onclick=()=>{$('mode').textContent='Binance · 非 RT';endPeer();shutdown?.();shutdown=null;if($('compareSymbol').value==='eth'){$('compareStatus').textContent='已停止';if(stocked&&fp.g&&mode==='footprint')paintFootprint()}$('feed').textContent='已停止';$('lag').textContent='';if(!stocked)display(false,'已停止接收')};
 $('dxRetry').onclick=()=>connect();
 $('source').onchange=()=>contractFiles.has($('source').value)?selectContract($('source').value):connect();$('reconnect').onclick=connect;
 $('play').onclick=()=>{if(playing)return stop();if(archive.loading||!stocked)return;
