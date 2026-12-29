@@ -6041,6 +6041,26 @@ function verifyDomMinute(tape,stop,row){
   }
   return volume>0&&volume===Math.round(+row[5]*1e8)&&buy===Math.round(+row[9]*1e8);
 }
+// At the boundary the 1m endpoint may still be catching up. Read it once
+// more on incomplete or conflicting evidence. Never relax the volume checks.
+async function closedMinutes(book,end,signal){
+  const tape=book.quarters.get(end-QUARTER)?.tape;
+  const path='klines?symbol=BTCUSDT&interval=1m&startTime='+(end-QUARTER)+'&endTime='+(end-1)+'&limit=15';
+  let best=new Map();
+  for(let attempt=0;attempt<2;attempt++){
+    if(attempt)await tickSleep(4500,signal);
+    try{
+      const rows=await recentApi(path,signal);
+      const minutes=new Map(rows.map(row=>[row[0],row]));
+      if(minutes.size>=best.size)best=minutes;
+      if(minutes.size===15&&verifyDomMinute(tape,end,minutes.get(end-60000)))break;
+    }catch(e){
+      signal.throwIfAborted();
+      if(/HTTP (418|429)/.test(e.message))break;
+    }
+  }
+  return best;
+}
 function applyOfficialBars(book,bars,minutes){
   let count=0,volume=0,delta=0,gaps=0;
   const first=bars.keys().next().value;
@@ -6104,8 +6124,7 @@ function startContinuous(book){
       try{
         const [bars,minutes]=await Promise.all([
           recentQuarters(start,end,signal),
-          recentApi('klines?symbol=BTCUSDT&interval=1m&startTime='+(end-QUARTER)+'&endTime='+(end-1)+'&limit=15',signal)
-            .then(rows=>new Map(rows.map(row=>[row[0],row]))).catch(()=>new Map())
+          closedMinutes(book,end,signal)
         ]);
         signal.throwIfAborted();
         const gaps=applyOfficialBars(book,bars,minutes);
