@@ -458,9 +458,8 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 #signalAudit,#signalCSV{color:#89d5ff;background:#183049}
 @media(max-width:620px){#signalDialog{padding:9px}#signalDialog table{font-size:10px}#signalDialog :is(th,td){padding:2px}}
 @media(max-width:1000px){#derivBar #mapToggle{grid-column:auto}}
-#jointTools,.jointFilters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
-#jointTools select{flex:1;min-width:0}
-#jointTools button,#jointExport,#jointDepth{background:#193958;color:#a2d9ff}
+.jointFilters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#jointExport,#jointDepth{background:#193958;color:#a2d9ff}
 #foundEvents button.joined{background:#192e48;border-left:2px solid #78b8fc;padding-left:5px}
 #jointDialog{color:#c8daeb;background:#101a2b;border:1px solid #39516a;border-radius:10px;width:min(710px,96vw);padding:16px;font:12px/1.55 sans-serif;max-height:92dvh;overflow:auto}
 #jointDialog::backdrop{background:#050911bd}
@@ -637,8 +636,177 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 .perpDesk #derivChart{touch-action:pan-y}
 @media(pointer:coarse){#plotNav button{min-height:32px;padding:5px 9px}}
 
+/* Binance perpetual workspace */
+.perpDesk header{display:none}
+#terminalBar,#instrument,#terminalActions,#terminalActions button,#dataActions{display:flex;align-items:center}
+#terminalBar{gap:16px;min-height:47px;background:#0d1623;border:1px solid #202e3f;border-radius:6px;padding:0 10px}
+#instrument{gap:10px;white-space:nowrap;flex-shrink:0}
+.brandMark{display:inline-flex;align-items:flex-end;gap:3px;height:21px}
+.brandMark i{display:block;width:4px;border-radius:1px;background:#43dfbf;height:68%}
+.brandMark i:nth-child(2){height:100%}.brandMark i:last-child{height:45%}
+#instrument #source{font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.1px;background:transparent;border:none;width:140px;padding:6px 1px;color:#eff5ff}
+#instrument #source:hover{background:#17293e}
+#instrument #source option,#instrument #source optgroup{background:#132135}
+#instrument #coreLast{font:600 16px var(--mono);color:#60dfc1;min-width:9ch}
+#instrument #mode{border:0;background:none;color:#f1ba67;font:12px -apple-system,sans-serif;padding:0}
+#mode[data-feed]::before{content:'';display:inline-block;vertical-align:2px;margin-right:5px;border-radius:50%;background:currentColor;width:6px;height:6px}
+#instrument #mode[data-feed=live]{color:#57d5af}
+#instrument #mode[data-feed=replay]{color:#78bcff}
+#terminalBar #derivBar{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:stretch;align-self:stretch;background:transparent;border:none;border-radius:0;overflow-x:auto;scrollbar-width:thin;margin:0}
+#terminalBar #derivBar button{border:0;flex:1;display:flex;justify-content:center;align-items:flex-start;flex-direction:column;font-size:10px;line-height:15px;color:#8da1bb;white-space:nowrap;min-width:max-content;padding:3px 12px;box-shadow:none}
+#terminalBar #derivBar button[aria-pressed=true]{box-shadow:inset 0 -2px #55cfbf;background:#132332}
+#terminalBar #derivBar button:hover{background:#162639}
+#terminalBar #derivBar #pastTab{flex:0 0 auto;align-items:center;font-size:12px;color:#a9c0d8}
+#terminalBar #derivBar strong{font:500 12px/17px var(--mono);margin:0;color:#d2deee}
+#terminalBar #derivBar small{display:none}
+#terminalBar #derivBar button.stale strong{color:#a6adba!important;text-decoration:line-through}
+#terminalActions{gap:4px;margin-left:auto;flex-shrink:0}
+#terminalActions button,#coreBar #mapToggle,#coreBar #fullDesk,#coreBar #coreSettings,#coreBar #unpan,#auditButton,#holdLevel{background:none;border:1px solid transparent;color:#afc1d6;padding:5px 7px;white-space:nowrap;gap:5px}
+#terminalActions button:hover,#terminalActions button[aria-expanded=true]:not(#sideButton),#terminalActions button:focus-visible,#coreBar :is(#mapToggle,#fullDesk,#coreSettings,#unpan):hover,#coreBar #coreSettings[aria-expanded=true],#auditButton:hover,#holdLevel:hover{background:#1b2f45;color:#dbecff}
+#terminalActions svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#terminalActions #sideButton{margin-left:3px;padding:5px}
+#sideButton .sideFill{fill:currentColor;stroke:none;opacity:0}
+#terminalActions #sideButton[aria-expanded=true]{color:#7dc6f8}
+#sideButton[aria-expanded=true] .sideFill{opacity:.9}
+.chevron{display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 2px 0 3px}
+#feedButton.pending::before,#feedButton.warning::before{content:'';width:5px;height:5px;background:#78befc;border-radius:50%}
+#feedButton.warning::before{background:#ffc16b}
+#terminalBar #feedButton.warning{color:#ffca80}
+#terminalBar #reviewButton[aria-expanded=true]{color:#88cfff}
+.terminalMenu{position:fixed;inset:auto;margin:0;padding:12px;border-radius:9px;background:#131f30;border:1px solid #32455e;color:#dfebfd;box-shadow:0 12px 36px #0008;font-size:13px;max-width:calc(100vw - 14px);max-height:calc(100dvh - 14px);overflow:auto}
+.terminalMenu:popover-open{display:flex;flex-direction:column;gap:9px}
+.terminalMenu strong{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.terminalMenu :is(button,select){padding:6px 8px}
+.terminalMenu small{font-size:11px;color:#99aec7}
+#feedMenu{width:305px}
+#reviewMenu{width:410px}
+#auditMenu{width:170px;padding:10px}
+#auditMenu button{background:transparent;color:#a6cfff;text-align:left;border-color:transparent}
+#auditMenu button:hover{background:#203852}
+#dataActions{gap:5px;flex-wrap:wrap}
+#dataActions button{flex:1;white-space:nowrap}
+.perpDesk .terminalMenu :is(#monthNav,#offline){margin:0;padding:9px 0;border:0;border-block:1px solid #29384c;border-radius:0;height:auto;flex-wrap:wrap;overflow:visible;white-space:normal;float:none;width:100%;background:none;gap:7px}
+#feedMenu #liveStrip{width:100%;flex-wrap:wrap;justify-content:space-between}
+#feedMenu #liveState{font-size:12px}
+#feedMenu #monthState{order:1;width:100%;margin:0;white-space:normal;word-break:break-word;overflow:visible}
+#feedMenu #monthMore{order:2}
+#reviewMenu #offline #pos{order:2;flex:1 0 100%;min-width:0;width:100%;margin:5px 0}
+#reviewMenu #offline #time{order:3;font-size:11px;color:#acc0d6;white-space:normal}
+#reviewMenu #liveEdge{align-self:flex-end}
+.perpDesk #coreBar{gap:5px;padding:4px 8px;background:#101a29}
+.perpDesk #coreBar #chartType{border:none;background:#182b3e;color:#9ad6ff;font-size:12px}
+.perpDesk #coreBar #scanTrend{min-width:0;font-size:11px;margin:0 5px}
+.perpDesk #coreBar #span,.perpDesk #coreBar #view{font-weight:600;font-size:12px;background:#142133;border-color:#28384b}
+.perpDesk #coreBar #span{width:68px}
+.perpDesk #coreBar #view{width:89px}
+.perpDesk #coreBar #zoomPair{margin-left:auto;gap:0}
+.perpDesk #coreBar #zoomPair button{background:none;border:none;color:#aabbcf;padding:3px 7px}
+.perpDesk #coreBar #zoomPair button:hover{background:#1b2f45}
+.perpDesk #coreBar #fullDesk{margin-left:0}
+.perpDesk #coreBar #mapToggle{color:#8fceff}
+.perpDesk #coreBar #paneToggle{background:none;border-color:transparent;color:#a6bad1}
+.perpDesk #coreBar #paneToggle:hover{background:#20364c}
+.perpDesk #coreBar button[aria-pressed=true]{border-color:transparent;background:#163439;color:#62dabe}
+.perpDesk #coreBar #toggleVp,.perpDesk #coreBar #toggleCvd{font-size:11px}
+.perpDesk #fpInfo{color:#8298b3;background:#0b1420}
+.perpDesk #fpInfo b{color:#c4d5e9}
+@media(min-width:1001px){
+  body.unified:not(.domOpen) #layout{grid-template-columns:55px minmax(0,1fr) clamp(254px,20vw,310px)}
+  body.unified.sideClosed #layout{grid-template-columns:55px minmax(0,1fr)}
+  body.unified #layout>.left{grid-column:2;grid-row:1}
+}
+@media(min-width:621px){body.unified.sideClosed #scanPanel{display:none}}
+#scanPanel #levelPanel{padding:12px 12px 7px}
+#levelPanel>*{flex-shrink:0}
+#levelPanel .scanHead{font-size:13px;font-weight:600}
+#levelPanel #holdLevel,#levelPanel #auditButton{padding:3px 7px;color:#90b9dd;font-size:11px}
+#levelPanel #holdLevel[aria-pressed=true]{background:#1a3955;color:#96d6ff}
+#levelPanel #levelList{margin:4px 0 10px;font-size:12px;background:#101b2a;color:#c4d7ee;border-color:#28384e}
+#levelPanel #levelStats{border-bottom:0;margin:0;padding:0}
+#levelPanel .levelPrice{font-size:22px}
+#levelPanel .levelPrice b{font-size:11px;white-space:nowrap}
+#levelPanel .levelPrice small{color:#a8b9cc}
+#levelPanel #levelHistory{border-bottom:1px solid #263448;margin:0 0 10px;padding:0 0 7px}
+#levelPanel #levelHistory summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:#90a8c2;font-size:11px;padding:5px 0;margin:0}
+#levelHistory summary::-webkit-details-marker{display:none}
+#levelHistory summary::after{content:'';margin:0 4px 2px auto;width:5px;height:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0}
+#levelHistory[open] summary::after{transform:rotate(225deg)}
+#levelHistory #levelSample{font-size:11px;color:#afc6de}
+#levelPanel #eventPeriod{margin-right:auto;font-size:11px;font-weight:400;margin-left:3px}
+#levelPanel #eventHeading{white-space:nowrap;margin-bottom:6px}
+#levelPanel #eventPeriod{color:#96b2cc;background:#1a2a40;padding:2px 5px;border-radius:4px}
+#levelPanel #jointMode{width:0;min-width:0;flex:1;max-width:152px;font-size:11px;border-color:transparent;color:#adc1d9;background:#142133;font-weight:400}
+#levelPanel #jointMode:hover{background:#20364c}
+#levelPanel #auditButton{font-weight:500}
+#levelPanel #foundEvents button{font-variant-numeric:tabular-nums}
+#levelPanel #sequenceTabs{gap:2px;padding:2px;background:#0c1421;border-radius:6px;margin:1px 0 6px}
+#levelPanel #sequenceTabs button{font-size:11px;background:none;color:#98afc8;border:0;border-radius:4px;padding:5px 1px}
+#levelPanel #sequenceTabs button:hover{background:#1f3046;color:#fff}
+#levelPanel #sequenceTabs button[aria-pressed=true]{background:#263a50;color:#b9e5ff}
+#levelPanel #foundEvents{flex:1 1 auto;min-height:64px;margin:0;font-size:12px;line-height:1.65;color:#92a8c2}
+#levelPanel #foundEvents button{grid-template-columns:44px 1fr auto;font-size:12px;border-radius:0;border:0;border-bottom:1px solid #1c293b;padding:8px 3px;background:none;gap:5px}
+#levelPanel #foundEvents button.joined{background:#17263a}
+#levelPanel #foundEvents button.tested{background:#2b2824}
+#levelPanel #foundEvents button:hover{background:#223955}
+#levelPanel #foundEvents button span:first-child{color:#8399b4}
+#levelPanel #foundEvents button span:last-child{color:#c7d7e9;text-align:right}
+#levelPanel #foundEvents button b{font-weight:500}
+#nearBook #domLaunch{background:transparent;border:0;padding:3px 0;font-size:13px;color:#8bcffa}
+#nearBook #nearRows{max-height:144px;scrollbar-width:thin}
+#nearBook #nearRows .bookPair{font-size:11px;grid-template-columns:1fr 1.2fr 1.2fr 1fr}
+#nearBook #nearRows .bookRatio{justify-content:space-between;align-items:center}
+#nearBook #nearRows .bookPair i{padding:0 2px}
+#nearBook #nearRows .bookPair i:nth-child(3){text-align:left}
+.perpDesk.candleView #coreBar #view{display:none}
+.perpDesk #coreBar #coreSettings{padding-inline:6px}
+.perpDesk #coreBar #chartType{min-width:79px}
+.perpDesk.candleView #coreBar #chartType{min-width:64px}
+.perpDesk #coreBar #chartType:hover{background:#234360}
+#nearBook #bookSpread{font-size:10px}
+@media(max-width:1200px){
+  #terminalBar{gap:9px;padding:0 6px}
+  #terminalBar #derivBar button{padding-inline:7px}
+  #instrument{gap:7px}
+  #instrument #source{width:128px;font-size:13px}
+  #instrument #coreLast{font-size:14px}
+  .perpDesk #coreBar #scanTrend{display:none}
+}
+@media(max-width:1000px){
+  #terminalBar{flex-wrap:wrap;gap:0 8px;padding:0 6px;min-height:0}
+  #instrument,#terminalActions{height:39px}
+  #terminalBar #derivBar{order:3;flex:1 0 100%;border-top:1px solid #213044}
+  #terminalBar #derivBar button{padding:3px 8px}
+  #terminalBar #derivBar #pastTab{font-size:11px}
+  #levelPanel #foundEvents{max-height:225px}
+  #nearBook #nearRows{max-height:240px}
+  .unified #scanPanel #levelPanel{flex:auto}
+}
+@media(max-width:620px){
+  #instrument .brandMark,#terminalActions #sideButton,#terminalActions #reviewButton svg{display:none}
+  #instrument #source{width:113px;font-size:12px}
+  #instrument #coreLast{min-width:0;font-size:13px}
+  #instrument #mode{font-size:10px}
+  #terminalActions button{padding:5px 4px;font-size:11px}
+  #terminalActions{gap:2px}
+  #terminalBar{gap:0 3px}
+  .perpDesk #coreBar #span{width:58px}
+  .perpDesk #coreBar #chartType{min-width:65px}
+  .perpDesk #coreBar #mapToggle{order:1}
+}
+
 </style>
 <main>
+<div id="terminalBar" hidden>
+  <div id="instrument"><span class="brandMark" title="CME Monitor" aria-label="CME Monitor"><i></i><i></i><i></i></span></div>
+  <div id="terminalActions">
+    <button id="reviewButton" popovertarget="reviewMenu" aria-label="回放控制"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a7 7 0 1 1 0 6M4 3v4h4M10 6v4l3 2"/></svg>回放</button>
+    <button id="feedButton" popovertarget="feedMenu" aria-label="行情與資料工具">資料<span class="chevron"></span></button>
+    <button id="sideButton" aria-expanded="true" aria-controls="scanPanel" aria-label="收合右側面板" title="收合右側面板"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M12 3v14"/><path class="sideFill" d="M14 5h2v10h-2z"/></svg></button>
+  </div>
+</div>
+<div class="terminalMenu" id="reviewMenu" popover><strong>行情回放 <small>UTC</small></strong></div>
+<div class="terminalMenu" id="feedMenu" popover><strong>Binance 永續合約</strong><small>近 30 日及即時行情 · 聚合成交，無 MBO</small><div id="dataActions"></div></div>
+<div class="terminalMenu" id="auditMenu" popover><strong>歷史驗證</strong><button id="signalAudit">15m 訊號驗證</button><button id="jointOpen">聯合識別驗證</button></div>
 <header>
 <div class="logo"><i><b></b><b></b><b></b></i><h1>CME Monitor</h1><span class="tag" id="mode">歷史回放</span><span id="coreLast" class="coreOnly"></span></div>
 <div class="row"><small id="saveState" role="status">本機工作區</small><select id="source" aria-label="資料來源"><option value="continuous">BTCUSDT 永續 · 30 日＋即時</option><option value="month">BTCUSDT 永續 · 30 日回放</option><optgroup label="dxFeed · 直接連線測試">
@@ -773,8 +941,10 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <div class="scanHead"><span>關鍵價位</span><button id="holdLevel" aria-pressed="false">固定</button></div>
 <select id="levelList" aria-label="選取關鍵價位"></select>
 <div id="levelStats"></div>
-<div class="scanHead"><span>主圖事件</span><button id="signalAudit">15m 驗證</button><small id="eventPeriod"></small></div>
-<div id="jointTools"><select id="jointMode" aria-label="15m 聯合訊號顯示"><option value="all">聯合＋一般</option><optgroup label="訂單流型態 · 15m"><option value="sequence">三種型態</option><option value="absorption">只看疑似吸收</option><option value="breakout">只看突破回測</option><option value="false_break">只看假突破</option><option value="sequence_joint">型態＋聯合確認</option></optgroup><option value="only">只看聯合</option><option value="dom">只看 DOM 聯合</option><option value="level">只看價位反應</option><option value="both">價位反應＋DOM</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
+<details id="levelHistory"><summary>歷史反應 <small id="levelSample"></small></summary><div id="historyRows"></div></details>
+<div class="scanHead" id="eventHeading"><span>事件</span><small id="eventPeriod"></small>
+<select id="jointMode" aria-label="15m 聯合訊號顯示"><option value="all">聯合＋一般</option><optgroup label="訂單流型態 · 15m"><option value="sequence">三種型態</option><option value="absorption">只看疑似吸收</option><option value="breakout">只看突破回測</option><option value="false_break">只看假突破</option><option value="sequence_joint">型態＋聯合確認</option></optgroup><option value="only">只看聯合</option><option value="dom">只看 DOM 聯合</option><option value="level">只看價位反應</option><option value="both">價位反應＋DOM</option><option value="off">只看一般</option></select>
+<button id="auditButton" popovertarget="auditMenu">驗證<span class="chevron"></span></button></div>
 <div id="sequenceTabs" aria-label="訂單流型態"><button data-kind="absorption">疑似吸收</button><button data-kind="breakout">突破回測</button><button data-kind="false_break">假突破</button></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
@@ -1034,6 +1204,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <p><strong>側邊 VP</strong>　預設按可視 K 線計算，包含兩端部分露出的 K 線。藍色為 70% 價值區，金色為 POC，VAH 和 VAL 是區間上下界。滑過側欄可查價位量與 Delta，點擊定位 DOM。選「固定區間」後在主圖左右拖曳，起訖兩根都會計入；方向不限。紫色區持續綁定原時間，按「回到可視區間」解除。</p>
 <p><strong>CVD 副圖</strong>　從取樣起點逐筆累積主動買減主動賣，平移時保留先前累積值。副圖與足跡共用時間軸。滑動查看該根 CVD 開高低收，滾輪縮放時間，拖動同步平移。</p>
 <p><strong>繪圖</strong>　選水平線後點價位，或選矩形拖曳兩個角。畫完回到游標，可拖線或框邊移動、拖矩形角點調整。點邊後按刪除或 Delete，Esc 取消操作。復原可撤銷最近的標記變更。本機瀏覽器可用儲存空間時會自動保存設定和圖形。不同商品獨立，重新開啟會向 Binance 讀取最近 30 日行情。</p>
+<p><strong>看盤工具列</strong>　「回放」可暫停、調速和跳至指定時間。「資料」可查看連線狀態、載入逐筆、匯入 MBO 或停止接收。藍點表示可載入逐筆，黃點表示資料尚待核對或連線異常。右上角的側欄按鈕可收合關鍵價位與盤口。展開「歷史反應」查看價位統計，在「事件」旁點「驗證」開啟歷史報告。</p>
 <p><strong>永續合約看盤</strong>　水平滑動觸控板平移，滾輪或雙指捏合縮放時間。雙擊右側價格軸可恢復自動縮放，雙擊底部時間軸可重設時間範圍。按 End 或點「最新」回到行情末端，保留 K 線寬度。拖曳 CVD 或 OI 可同步平移主圖，資金費率使用獨立時間軸。</p>
 <p><strong>操作</strong>　圖上滾輪縮放時間，右軸滾輪或上下拖曳縮放價格。拖曳圖面平移，雙擊重設。下方時間軸可左右拖曳縮放。點價位固定 DOM，回放時 Shift 點擊跳至該根結束，最晚只到當前時間。回看時 DOM 仍為目前時刻。切換到其他圖表可查看下方足跡表。</p>
 
@@ -2438,6 +2609,7 @@ function paintFootprint(){
   c.setTransform(d,0,0,d,0,0);
   const g=fp.g=fpLayout(w,h);
   const {bottom,edge,span,width,now,x,y,step,visible,from,to,compact}=g;
+  if(r.continuous)document.body.classList.toggle('candleView',compact);
   const displayType=compact||r.month&&(!visible.length||visible.every(b=>b.pending))?'K 線':'Footprint';
   if($('chartType').textContent!==displayType)$('chartType').textContent=displayType;
   fpCanvas.setAttribute('aria-label',displayType+' 主圖 · 加減鍵縮放，方向鍵平移，Home 重設圖表'+(r.continuous?'，End 回到最新':''));
@@ -2468,6 +2640,7 @@ function paintFootprint(){
     rect(0,0,x(from),h,'#09111c');
     if(x(from)>155)text('取樣前無資料',x(from)/2,bottom/2,sub,12);
   }
+  let lastLabelEdge=-Infinity;
   for(let m=from;m<=to;m++){
     const a=x(m),centre=a+width/2;
     if(m===now)rect(a,0,width,h,'#509afa0c');
@@ -2475,7 +2648,13 @@ function paintFootprint(){
     if(m%g.timeStride===0)rect(Math.round(a),0,1,h,line);
     const incomplete=(m===now&&r.time<(m+1)*span-1)||m*span<(fp.history?.start??(r.start||0));
     const label=barTime(m*span,span)+(incomplete?'*':'');
-    if(m%g.timeStride===0)text(label,Math.max(26,Math.min(edge-label.length*3.5,centre)),h-12,m===now?'#8dc4ff':sub,11,m===now);
+    if(m%g.timeStride===0){
+      const half=label.length*3.5,tx=Math.max(half+3,Math.min(edge-half-3,centre));
+      if(tx-half>=lastLabelEdge+7){
+        text(label,tx,h-12,m===now?'#8dc4ff':sub,11,m===now);
+        lastLabelEdge=tx+half;
+      }
+    }
   }
   const shortDelta=g.footer===50;
   for(const dy of g.collapsed?[0]:shortDelta?[0,29]:compact?[0,48]:[0,24,48])rect(0,bottom+dy,w,1,line);
@@ -6398,7 +6577,8 @@ function followNow(book){
 }
 function updateStreamControls(book){
   $('liveEdge').hidden=book.follow&&fp.right==null;
-  $('mode').textContent=!book.follow?'永續 · 回放':book.connected?'永續 · 即時':book.stopped?'永續 · 已停止':'永續 · 同步中';
+  $('mode').textContent=!book.follow?'回放':book.connected?'即時':book.stopped?'已停止':'同步中';
+  terminalUI.status(book);
   if(!playing)$('play').textContent=book.follow?'Ⅱ 暫停':'▶ 播放';
 }
 // Compare only the trades actually used by DOM. An earlier aggregate-trade
@@ -6670,6 +6850,7 @@ const recognition=(()=>{
   function render(){if(state&&stocked){state.cache=null;paintFootprint()}}
   function setLevel(l,fixed=true){
     if(!l)fixed=false;
+    if(fixed&&on())terminalUI.setSide(false);
     state.selected=l&&fixed&&l.id!=='自訂'?{...l,at:state.cache?.end??state.d.book.time}:l;state.fixed=fixed;
     $('holdLevel').textContent=fixed?'取消固定':'固定';
     $('holdLevel').setAttribute('aria-pressed',fixed);
@@ -6678,6 +6859,7 @@ const recognition=(()=>{
     document.body.classList.toggle('unified',show);
     $('mapToggle').textContent=show?'切換雙圖':'合併主圖';
     for(const id of ['scanPanel','scanRail','scanTrend'])$(id).hidden=!show;
+    $('sideButton').hidden=!show;
     $('levelEntry').hidden=!show||!enabled('add');$('scanTools').hidden=!show||!enabled('prefs');
     if(state)state.cache=null;
     fp.width=null;fp.step=fp.centre=null;
@@ -6995,7 +7177,7 @@ const recognition=(()=>{
     const trend=$('scanTrend');
     trend.textContent=a.trend+' · ATR '+a.atr.toFixed(1);
     trend.style.color=a.trend==='上漲'?green:a.trend==='下跌'?red:gold;
-    let html='<div class="scanMuted">等待更多 K 線收盤</div>';
+    let history='',sample='',html='<div class="scanMuted">等待更多 K 線收盤</div>';
     if(l&&Number.isFinite(a.last)){
       const tol=l.p*s.config.scanBps/10000;
       let side=a.last>=l.p?1:-1;
@@ -7010,7 +7192,9 @@ const recognition=(()=>{
       const dist=100*(l.p-a.last)/a.last;
       const distance=Math.abs(dist)<.005?'＜0.01%':(dist>0?'+':'')+dist.toFixed(2)+'%';
       html='<div class="levelPrice">'+price(l.p)+'<b style="color:'+ink(side)+'">'+role+'</b><small>'+distance+'</small></div>'+
-        '<div class="evidence">'+l.why+'</div>'+
+        '<div class="evidence">'+l.why+'</div>';
+      sample=n+' 次';
+      history=
         '<div class="levelRow" title="最多回看 30 日。價格從同側觸及 ±'+s.config.scanBps+' bp 範圍後，第 3 根 15m 收在另一側的比例。不計未定與重疊樣本，至少 5 次才顯示。僅為事後統計，並非預測。">同側歷史穿越率 <strong>'+(pct==null?'樣本不足':pct+'%')+'</strong></div>'+
         '<div class="levelMeter" style="background:'+(pct==null?'#293449':'linear-gradient(90deg,#4bb68d '+(100-pct)+'%,#f47a7f '+(100-pct)+'%)')+'"></div>'+
         '<div class="levelRow"><span>守住 '+(n-k)+'</span><span>有效 '+n+' 次</span><span>穿越 '+k+'</span></div>'+
@@ -7018,8 +7202,13 @@ const recognition=(()=>{
         '<div class="roleTrack">'+tests.slice(-16).map(t=>'<i style="background:'+ink(t.side)+'" title="'+fullUtc(t.ms)+' UTC · '+(t.side===1?'支撐':'壓力')+' · '+(t.result===0?'未定':t.result===1?'守住':'穿越')+'"></i>').join('')+'</div>';
     }
     if(html!==s.stats){$('levelStats').innerHTML=s.stats=html}
+    if(history!==s.history){
+      $('levelHistory').hidden=!history;
+      $('levelSample').textContent=sample;
+      $('historyRows').innerHTML=s.history=history;
+    }
     const isSequence=sequenceFlow.selected($('jointMode').value);
-    $('eventPeriod').textContent=g.span===QUARTER?(isSequence?'型態 ':'訊號 ')+a.events.filter(t=>t.joint).length+' 筆':'範圍內 '+a.events.length+' 筆';
+    $('eventPeriod').textContent=a.events.length;
     if(g.span!==QUARTER&&!['all','off'].includes($('jointMode').value))$('jointMode').value='all';
     for(const btn of $('sequenceTabs').children){
       const pressed=$('jointMode').value===btn.dataset.kind;
@@ -7027,14 +7216,17 @@ const recognition=(()=>{
     }
     const caption=g.span===QUARTER?'聯合＋一般':'聯合限 15m';
     if($('jointMode').options[0].textContent!==caption)$('jointMode').options[0].textContent=caption;
-    const recent=a.events.slice(0,50);
+    // Keep the chart's existing priority for label placement. The list follows time.
+    const eventTime=e=>e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1;
+    const recent=a.events.slice().sort((a,b)=>eventTime(b)-eventTime(a)).slice(0,50);
     const key=g.span+' '+$('jointMode').value+' '+domFlow.version+' '+recent.map(t=>t.m+t.name+t.price+t.why+t.ms).join('/');
     if(key!==s.eventKey){
       s.eventKey=key;
       $('foundEvents').replaceChildren(...recent.map(e=>{
         const button=document.createElement('button');
-        const time=e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1;
+        const time=eventTime(e);
         const at=g.span===DAY?dateUtc(time).slice(5):stamp(time).slice(0,5);
+        button.dataset.time=time;
         button.innerHTML='<span>'+at+'</span><b style="color:'+ink(e.dir)+'">'+e.name+'</b><span>'+price(e.price)+'</span>';
         if(e.joint)button.className=e.reaction?'joined tested':'joined';button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
       }));
@@ -8120,6 +8312,97 @@ const smartDOM=(()=>{
   return {open,close,capture,trade,clear,resetTape,tick,ladder,cap};
 })();
 
+// The continuous desk borrows the real controls. Restore their original slots
+// when changing feeds so the offline workspace keeps its own layout and bindings.
+const terminalUI=(()=>{
+  const slots=[],body=document.body;
+  const menus=['reviewMenu','feedMenu','auditMenu'];
+  const menuObserver=new ResizeObserver(reposition);
+  const side=$('sideButton');
+  let folded=false;
+  try{folded=localStorage.getItem('cme-monitor.side')==='closed'}catch{}
+  function move(id,into,before){
+    const el=$(id),slot=document.createComment(id);
+    el.before(slot);slots.push({el,slot});$(into).insertBefore(el,before?$(before):null);
+  }
+  function setSide(hide,save=false){
+    body.classList.toggle('sideClosed',hide);
+    side.setAttribute('aria-expanded',!hide);
+    side.title=hide?'展開右側面板':'收合右側面板';
+    side.setAttribute('aria-label',side.title);
+    if(save){
+      folded=hide;
+      try{localStorage.setItem('cme-monitor.side',hide?'closed':'open')}catch{}
+    }
+  }
+  side.onclick=()=>setSide(!body.classList.contains('sideClosed'),true);
+  function position(menu,trigger){
+    const r=trigger.getBoundingClientRect(),gap=7;
+    const left=Math.max(gap,Math.min(innerWidth-menu.offsetWidth-gap,r.right-menu.offsetWidth));
+    const top=r.bottom+gap+menu.offsetHeight<=innerHeight?r.bottom+gap:Math.max(gap,r.top-menu.offsetHeight-gap);
+    menu.style.left=left+'px';menu.style.top=top+'px';
+  }
+  function reposition(){
+    for(const id of menus){
+      const menu=$(id);
+      if(menu.matches(':popover-open'))position(menu,$(id.replace('Menu','Button')));
+    }
+  }
+  for(const id of menus){
+    const menu=$(id),trigger=$(id.replace('Menu','Button'));
+    trigger.setAttribute('aria-controls',id);
+    menu.addEventListener('toggle',()=>{
+      const open=menu.matches(':popover-open');
+      trigger.setAttribute('aria-expanded',open);
+      if(open)position(menu,trigger);
+    });
+    menuObserver.observe(menu);
+  }
+  window.addEventListener('resize',reposition);
+  window.addEventListener('scroll',reposition,{passive:true});
+  for(const id of ['signalAudit','jointOpen','helpBtn','onlineToggle','openContract','liveEdge']){
+    $(id).addEventListener('click',()=>{
+      const menu=$(id).closest('[popover]');
+      if(menu?.matches(':popover-open'))menu.hidePopover();
+    },true);
+  }
+  function open(){
+    $('terminalBar').hidden=false;
+    for(const id of ['source','coreLast','mode'])move(id,'instrument');
+    move('mapToggle','coreBar','coreSettings');
+    move('derivBar','terminalBar','terminalActions');
+    move('offline','reviewMenu');
+    move('liveEdge','reviewMenu');
+    move('monthNav','feedMenu','dataActions');
+    for(const id of ['onlineToggle','openContract','helpBtn'])move(id,'dataActions');
+    $('levelHistory').open=false;
+    $('source').querySelector('[value=continuous]').label='BTCUSDT 永續';
+    $('source').title='Binance BTCUSDT 永續 · 近 30 日與即時行情';
+    setSide(folded&&!body.classList.contains('domOpen'));
+  }
+  function close(){
+    if(!slots.length)return;
+    for(const id of menus)if($(id).matches(':popover-open'))$(id).hidePopover();
+    for(const {el,slot} of slots.reverse())slot.replaceWith(el);
+    slots.length=0;
+    $('source').querySelector('[value=continuous]').removeAttribute('label');
+    $('source').removeAttribute('title');
+    delete $('mode').dataset.feed;$('mode').removeAttribute('title');
+    $('terminalBar').hidden=true;body.classList.remove('sideClosed','candleView');
+  }
+  function status(book){
+    if(!slots.length)return;
+    const mode=$('mode'),warn=book.failure||book.paused||/待核對|缺值|重連/.test($('liveState').textContent);
+    mode.dataset.feed=!book.follow?'replay':book.stopped?'stopped':book.connected&&!warn?'live':'waiting';
+    mode.title=$('liveState').textContent;
+    const trigger=$('feedButton');
+    trigger.classList.toggle('warning',!!warn);
+    trigger.classList.toggle('pending',!$('monthMore').hidden);
+    trigger.title=[$('liveState').textContent,$('monthState').textContent].filter(Boolean).join(' · ');
+  }
+  return {open,close,status,setSide};
+})();
+
 // BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
 function liquidationPrint(a,symbol='BTCUSDT'){
   const o=a?.o;
@@ -8215,7 +8498,7 @@ const futuresDesk=(()=>{
   const observer=new ResizeObserver(scheduleFit);
   window.addEventListener('resize',scheduleFit);
   function close(){
-    plotNavigation.reset();pastDepth.close();recognition.close();observer.disconnect();
+    terminalUI.close();plotNavigation.reset();pastDepth.close();recognition.close();observer.disconnect();
     if(desk){
       $('coreControls').insertBefore($('priceGroup').parentNode,$('toggleVp'));
       $('coreControls').insertBefore($('fpStyle'),$('zoomPair'));
@@ -8237,8 +8520,8 @@ const futuresDesk=(()=>{
     $('corePrefs').prepend($('priceGroup').parentNode,$('fpStyle'));
     $('chartType').setAttribute('role','button');$('chartType').tabIndex=0;
     $('chartType').title='切換 K 線與 Footprint';
-    for(const id of ['layout','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry','pastControls'])observer.observe($(id));
-    showPanes(closed);select('oi');resume();
+    for(const id of ['layout','terminalBar','offline','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry','pastControls'])observer.observe($(id));
+    terminalUI.open();showPanes(closed);select('oi');resume();
   }
   function pause(){
     if(!desk)return;
@@ -8395,6 +8678,11 @@ const futuresDesk=(()=>{
     put('fundDue',f?(active&&now-f.time<10000?'結算 '+stamp(Math.max(0,f.next-now)):'已暫停'):'等待費率');
     put('liqSum',d.sum?usd(d.sum):d.listening?'等待事件':'—');
     put('liqAt',!active?'已停止':d.listening?'自 '+stamp(d.since)+' UTC':'連線中');
+    for(const [id,meta,label] of [['oiTab','oiAt','未平倉量'],['deltaTab','oiPeriod','5 分鐘未平倉量變化'],['fundTab','fundDue','資金費率'],['liquidTab','liqAt','本頁強平快照']]){
+      const button=$(id),info=$(meta).textContent;
+      button.title=label+' · '+info;
+      button.classList.toggle('stale',/暫停|過期|已停止/.test(info));
+    }
     if(tab==='fund')put('derivDetail','本期費率 '+rate(f?.v)+'　下次結算 '+(f?fullUtc(f.next)+' UTC':'—')+'　上次結算 '+rate(d.rates.at(-1)?.v));
     if(!active)return;
     const last=d.frames.at(-1);
@@ -9444,7 +9732,7 @@ const focusDesk=(()=>{
   $('moreEvents').onclick=()=>{state.limit+=80;renderList()};
   function refresh(){
     const last=r.trades.at(-1);
-    $('coreLast').textContent=(live?coin():(r.dxSymbol||contract.symbol))+'  '+fmt(r.month?r.lastPrice:live?last?.exact??last?.price:last?.price)+(live?' · 無 MBO':'');
+    $('coreLast').textContent=r.continuous?fmt(r.lastPrice):(live?coin():(r.dxSymbol||contract.symbol))+'  '+fmt(r.month?r.lastPrice:live?last?.exact??last?.price:last?.price)+(live?' · 無 MBO':'');
     if(state.events!==r.events){
       Object.assign(state,{events:r.events,key:null,selected:null,items:[],targets:[],limit:80,listBook:null});
       $('mboEvents').scrollTop=0;
