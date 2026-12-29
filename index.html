@@ -2947,10 +2947,36 @@ for(const [id,factor] of [['zoomOut',.72],['zoomIn',1/.72]])$(id).onclick=()=>{
   else zoomFpTime(g,factor,fp.right==null?g.edge:g.edge/2);
   fp.mouse=layers.hover=null;refreshFp();
 };
-function zoomFpPrice(g,factor,y){
-  const step=Math.max(r.continuous ? .0001 : .5,Math.min(100,g.step*factor));
-  fp.centre=g.centre+(g.bottom/2-y)*g.grid*(1/g.step-1/step);
-  fp.step=step;
+// The price ruler scales around the middle of the plot. A pointer near
+// either end must not behave like a vertical pan. Only the profile and
+// Shift+wheel inside the plot use an explicit price anchor.
+function zoomFpPrice(g,factor,y=g.bottom/2){
+  if(!(g.bottom>0&&g.step>0&&g.grid>0))return;
+  let high=-Infinity,low=Infinity;
+  for(const b of g.visible){
+    const bar=b.raw??b;
+    high=Math.max(high,bar.high);low=Math.min(low,bar.low);
+  }
+  const fit=high>=low?Math.min(32,g.bottom*.9/((high-low)/g.grid+3)):g.step;
+  // A changed time window can leave a manual scale outside the new limits.
+  // Allow gradual motion back into range without snapping on the first input.
+  const min=Math.min(g.step,fit/4),max=Math.max(g.step,Math.min(100,fit*8));
+  const step=Math.max(min,Math.min(max,g.step*factor));
+  let centre=g.centre+(g.bottom/2-y)*g.grid*(1/g.step-1/step);
+  // The midpoint can itself be empty (gaps, outlier wicks, manual pan).
+  // Keep a real close inside the plot, ignoring horizontally clipped candles.
+  let nearest=Infinity;
+  for(const b of g.visible){
+    const x=g.x(b.m+.5);
+    if(x<0||x>g.edge)continue;
+    const p=(b.raw??b).close;
+    if(Math.abs(p-centre)<Math.abs(nearest-centre))nearest=p;
+  }
+  if(Number.isFinite(nearest)){
+    const radius=g.bottom*.42*g.grid/step;
+    centre=Math.min(nearest+radius,Math.max(nearest-radius,centre));
+  }
+  fp.centre=centre;fp.step=step;
 }
 function refreshFp(){paintFootprint();if(!coreMode())dom()}
 // Compose all wheel deltas against the most recent transform. Avoid running
@@ -2963,14 +2989,24 @@ function plotWheel(e,pt,area){
   const sensitivity=r.continuous&&e.ctrlKey ? .009 : .002;
   const factor=Math.exp(-Math.min(.32,Math.max(-.32,e.deltaY*unit*sensitivity)));
   const price=area==='price'||area==='main'&&(pt.x>=g.edge||e.shiftKey);
-  if(price)zoomFpPrice(g,factor,pt.y);
+  if(price){
+    if(!e.deltaY)return;
+    // Compose fine trackpad deltas but cap the total zoom per painted frame.
+    const change=Math.log(g.step/fp.g.step)-e.deltaY*unit*(e.ctrlKey ? .003 : .001);
+    const ratio=Math.exp(Math.max(-.16,Math.min(.16,change)));
+    zoomFpPrice(fp.g,ratio,area==='main'&&pt.x>=g.edge?undefined:pt.y);
+  }
   else if(direction==='x')setFpRight(g.right+e.deltaX*unit/g.width,g.width);
   else zoomFpTime(g,factor,pt.x);
   fp.mouse=area==='main'?pt:null;
   layers.hover=area==='price'?{p:g.at(pt).p}:null;
-  if(!r.continuous)return refreshFp();
+  if(!r.continuous&&!price)return refreshFp();
   const width=fp.width??g.width,right=fp.right??liveRight(g.now,g.first,g.edge,width,g.span),left=right-g.edge/width;
-  queuedWheel={...g,width,left,right,x:m=>(m-left)*width,centre:fp.centre??g.centre,step:fp.step??g.step};
+  queuedWheel={...g,width,left,right,x:(m)=>(m-left)*width,centre:fp.centre??g.centre,step:fp.step??g.step};
+  if(!r.continuous){
+    if(!pointerFrame)pointerFrame=requestAnimationFrame(refreshFp);
+    return;
+  }
   requestPlot(true);
 }
 fpCanvas.onwheel=e=>plotWheel(e,fpPoint(e),'main');
@@ -3005,7 +3041,7 @@ fpCanvas.onpointermove=e=>{
     const dx=pt.x-d.x,dy=pt.y-d.y,g=d.g;
     if(Math.hypot(dx,dy)>3)d.moved=true;
     if(d.moved){
-      if(d.kind==='price')zoomFpPrice(g,Math.exp(-dy/160),d.y);
+      if(d.kind==='price')zoomFpPrice(g,Math.exp(-dy/Math.max(400,g.bottom)));
       else if(d.kind==='time')zoomFpTime(g,Math.exp(-dx/200),d.x);
       else{
         fpCanvas.style.cursor='grabbing';
