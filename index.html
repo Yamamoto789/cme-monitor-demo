@@ -1166,7 +1166,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <canvas hidden id="derivChart" aria-label="未平倉量、OI 變化及歷史資金費率"></canvas>
 <canvas id="histCanvas" aria-label="各根成交量與 Delta 柱狀圖"></canvas>
 <div class="hint spread"><span id="studyHover">滾輪縮放時間　·　拖曳平移　·　右軸縮放價格　·　雙擊重設</span><span id="fpHint"></span></div></div>
-<div class="tools" id="heatTools" hidden><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><label>深度色階<select id="strength"><option value="0.5">低</option><option value="1" selected>中</option><option value="2">高</option></select></label><label>成交氣泡<select id="bubble"></select></label><small>掛量　少</small><span style="width:78px;height:7px;border-radius:2px;background:linear-gradient(90deg,#16233c,#1c578c,#448fd1,#edc05f,#fff0b6)"></span><small>多</small><span class="green">● 買入</span><span class="red">● 賣出</span></div>
+<div class="tools" id="heatTools" hidden><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><label title="門檻越低，越容易顯示紅色。保留原始掛量。">滿色門檻<select id="strength"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>成交氣泡<select id="bubble"></select></label><span class="green">● 買入</span><span class="red">● 賣出</span></div>
 <canvas hidden id="chart" aria-label="流動性、價格及累積 Delta"></canvas>
 <div hidden id="inspect" class="hint"></div>
 </section>
@@ -2465,8 +2465,8 @@ const depthInk=(()=>{
     return anchors[j].map((v,k)=>Math.round(v+(anchors[j+1][k]-v)*(x-j)));
   });
   const hex=rgb.map(row=>'#'+row.map(v=>v.toString(16).padStart(2,'0')).join(''));
-  // Alpha rises with size so the overlaid map leaves candle bodies legible.
-  const overlay=hex.map((color,i)=>color+Math.round(208*i/255).toString(16).padStart(2,'0'));
+  // Lift midtones over candles without painting empty cells or brightening peaks.
+  const overlay=hex.map((color,i)=>color+Math.round(208*(i/255)**.65).toString(16).padStart(2,'0'));
   document.documentElement.style.setProperty('--depth-ramp','linear-gradient(90deg,'+stops.join(',')+')');
   return {rgb,hex,overlay,buy:'#21c5a3',sell:'#ff537c',outline:'#080f1ddd'};
 })();
