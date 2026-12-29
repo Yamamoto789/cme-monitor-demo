@@ -479,6 +479,10 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 #jointDialog button:disabled{opacity:.65}
 @media(max-width:590px){#jointDialog{padding:10px}#jointDialog table{font-size:11px}#jointDialog :is(th,td){padding:5px}}
 #jointDialog .jointCaution,#jointDialog td.jointCaution{color:#ffc079}
+#domAudit{background:#101f30;border:1px solid #284260;border-radius:5px;padding:6px 9px;margin-top:8px}
+#domAudit summary{margin:3px 0 0}
+#domFlowNow,#domPreview{font:11px/1.5 var(--mono);color:#85caff;white-space:pre-wrap}
+#jointDOM{white-space:pre-line;font-variant-numeric:tabular-nums}
 #jointSummary{padding:6px 9px;border-radius:4px;color:#c5e1fb;background:#18344e}
 #jointPeriod{display:none}
 #jointPeriod [aria-pressed=true]{background:#22507b;color:#dfedff}
@@ -614,6 +618,18 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <select id="jointSpacing" aria-label="重疊處理"><option value="all">全部事件</option><option value="separate">剔除重疊</option></select>
 <button id="jointDepth">載入歷史掛量</button><span id="jointStatus"></span></div>
 <div id="jointSummary"></div>
+<section id="domAudit">
+<div class="scanHead"><b>Smart DOM · 本頁觀測</b><button id="domExport" title="匯出所選方向全部聯合事件，含重疊和缺值" disabled>匯出 DOM CSV</button></div>
+<div id="domPreview"></div><div id="jointDOM"></div>
+<details><summary>查看十檔判定規則</summary>
+每根 15m 確認棒收盤前 60 秒，取每側前十檔。上行看買增掛、賣減掛、買方持續掛量、主買消耗，下行相反。單項佔比達 55% 算一票。至少兩票且包含持續或消耗，才標示 DOM 聯合。<br>
+連續可見滿 3 秒後累計掛量 × 時間。減量先抵扣同秒同價對向主動成交，抵扣部分為估計消耗，剩餘為減掛。無法確定撤單或單筆委託身分。預覽箭頭表示較強方向，≈ 表示未達門檻。<br>
+本頁只比較有完整十檔的聯合事件，含今日，方向與重疊篩選同步。先從對照組剔除重疊，再看其中通過者。等待 45 分鐘後核對收盤。重載清空，歷史分區掛量不補入。</details>
+<details><summary>歷史抽查 · 12 個交易日，未見穩定改善</summary>
+2026 年每月 1 日 UTC，Binance BTCUSDT 永續 15m，吸收門檻 12%。每日前一天暖機，僅看當日形成且可評估的事件。Tardis 逐價快照取前十檔，成交與 Binance 收盤統計不符的 3 筆排除。<br>
+原聯合 41/72 同向（56.9%），45 分鐘均值 +8.10 bp。加 DOM 後 20/35 同向（57.1%），均值 +10.48 bp。先剔除重疊後為 36/65 與 18/33。未扣成本。<br>
+每 100 ms 取最後一張快照，起點分別平移 0、20、40、60、80 ms，同向率介於 54.8% 至 65.6%。此為固定樣本的取樣敏感度測試，與即時聚合推送有差異。</details>
+</section>
 <div id="jointPeriod"><button data-period="late" aria-pressed="true">後段</button><button data-period="early" aria-pressed="false">前段</button></div>
 <div class="jointTable" data-period="late"><table><thead><tr><th>篩選條件</th><th colspan="3">前段 · 約 ⅔</th><th colspan="3">後段 · 約 ⅓</th></tr><tr><th>同向 / 總數</th><th>筆數</th><th>同向率</th><th>均值 bp</th><th>筆數</th><th>同向率</th><th>均值 bp</th></tr></thead><tbody id="jointResults"></tbody></table></div>
 <p><span class="jointCaution">橙色表示少於 30 筆。</span>比較起點統一為原訊號下一根 15m 收盤，觀察再過 45 分鐘的方向和平均變動。1 bp = 0.01%。平盤算未符合。未扣成本，小樣本和正均值都不能證明有交易優勢。</p>
@@ -646,7 +662,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <select id="levelList" aria-label="選取關鍵價位"></select>
 <div id="levelStats"></div>
 <div class="scanHead"><span>識別事件</span><button id="signalAudit">驗證 15m</button><small id="eventPeriod"></small></div>
-<div id="jointTools"><select id="jointMode" aria-label="15m 聯合識別顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
+<div id="jointTools"><select id="jointMode" aria-label="15m 聯合識別顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="dom">只看 DOM 聯合</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
 <section id="nearBook"><div class="scanHead"><button id="domLaunch" aria-expanded="false" aria-controls="domPanel">Smart DOM ↗</button><small id="bookSpread"></small></div>
@@ -664,6 +680,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
 <div id="ladderWrap">
 <div class="domLine domTitle"><span>持續</span><span>增 5s</span><span>減 5s</span><span>買掛</span><b>USDT</b><span>賣掛</span><span>主賣</span><span>主買</span><span>Δ</span></div>
 <div id="domRows" aria-label="買賣價梯"></div></div>
+<div id="domFlowNow"></div>
 <div id="domHint"></div>
 <div id="domFoot"><span id="domTape"></span><button id="domZero">歸零</button></div>
 </section></aside>
@@ -6319,7 +6336,7 @@ const recognition=(()=>{
     const s=state,d=s.d,book=d.book,ref=book.lastPrice??g.visible.at(-1)?.raw.close;
     const end=Math.min(book.time,(g.to+1)*g.span-1);
     const latest=book.follow&&g.to===g.now&&d.depth&&Date.now()-(d.frames.at(-1)?.ms||0)<3000;
-    const key=[g.from,g.to,g.span,g.grid,book.time,book.revision,s.version,d.oi.size,d.latest,pastDepth.data?.version,d.liq.length,latest&&s.lastFrame?.ms,layers.dist?.total].join('/');
+    const key=[g.from,g.to,g.span,g.grid,book.time,book.revision,s.version,domFlow.version,$('jointMode').value,d.oi.size,d.latest,pastDepth.data?.version,d.liq.length,latest&&s.lastFrame?.ms,layers.dist?.total].join('/');
     if(s.cache?.key===key)return s.cache;
     const rows=[];
     for(const q of book.quarters.values())if(q.ms+QUARTER-1<=end&&q.ms>=end-30*DAY)rows.push(q);
@@ -6383,7 +6400,7 @@ const recognition=(()=>{
     if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'已接收強平快照 '+amt(t.usd)});
     if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同側取樣至少 3 秒'});
     const joint=jointFlow.events(d,g,end,s.config.scanDelta);
-    if(g.span===QUARTER&&$('jointMode').value==='only')active=[];
+    if(g.span===QUARTER&&['only','dom'].includes($('jointMode').value))active=[];
     active.sort((a,b)=>(b.ms??(b.m+1)*g.span-1)-(a.ms??(a.m+1)*g.span-1));
     active=joint.reverse().concat(active);
     const nearest=list.slice().sort((a,b)=>Math.abs(a.p-last)-Math.abs(b.p-last));
@@ -6561,11 +6578,11 @@ const recognition=(()=>{
     }
     if(html!==s.stats){$('levelStats').innerHTML=s.stats=html}
     $('eventPeriod').textContent=g.span===QUARTER?'聯合 '+a.events.filter(t=>t.joint).length+' 筆':'可視 '+a.events.length+' 筆';
-    if(g.span!==QUARTER&&$('jointMode').value==='only')$('jointMode').value='all';
+    if(g.span!==QUARTER&&['only','dom'].includes($('jointMode').value))$('jointMode').value='all';
     const caption=g.span===QUARTER?'聯合＋一般':'聯合限 15m';
     if($('jointMode').options[0].textContent!==caption)$('jointMode').options[0].textContent=caption;
     const recent=a.events.slice(0,50);
-    const key=g.span+' '+recent.map(t=>t.m+t.name+t.price+t.why+t.ms).join('/');
+    const key=g.span+' '+$('jointMode').value+' '+domFlow.version+' '+recent.map(t=>t.m+t.name+t.price+t.why+t.ms).join('/');
     if(key!==s.eventKey){
       s.eventKey=key;
       $('foundEvents').replaceChildren(...recent.map(e=>{
@@ -6575,7 +6592,7 @@ const recognition=(()=>{
         button.innerHTML='<span>'+at+'</span><b style="color:'+ink(e.dir)+'">'+e.name+'</b><span>'+price(e.price)+'</span>';
         if(e.joint)button.className='joined';button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
       }));
-      if(!recent.length)$('foundEvents').textContent='目前視窗沒有符合門檻的事件';
+      if(!recent.length)$('foundEvents').textContent=$('jointMode').value==='dom'?(domFlow.results.size?'目前視窗無 DOM 聯合 · 僅限本次觀測':'等待完整 60 秒與 15m 收盤 · 僅限本次觀測'):'目前視窗沒有符合門檻的事件';
     }
   }
   function selectEvent(e,g){
@@ -6675,6 +6692,119 @@ const signalCheck=(()=>{
   return {get report(){return report}};
 })();
 
+// The same fixed ten levels and exchange-time cutoffs are used in playback and live.
+// Each pair is [price, quantity in 1e-8 BTC], best first. stop is exclusive.
+function measureDom(frames,trades,stop){
+  const start=stop-60000,begin=start-3000;
+  const sides=[0,1].map(()=>({add:0,pull:0,hold:0,take:0,prints:new Map()}));
+  for(const t of trades){
+    if(t.ms<start||t.ms>=stop)continue;
+    const prints=sides[t.side==='B'?1:0].prints;
+    const key=Math.floor(t.ms/1000)+'/'+t.exact;
+    prints.set(key,(prints.get(key)||0)+t.qty);
+  }
+  let last=0,prev;
+  function integrate(until){
+    if(!prev||until<=start)return;
+    for(let k=0;k<2;k++)for(const row of prev[k].values()){
+      const dt=until-Math.max(start,last,row.since+3000);
+      if(dt>0)sides[k].hold+=dt*row.q/1000;
+    }
+  }
+  for(const {ms,levels} of frames){
+    if(ms<begin-1500||ms>=stop)continue;
+    if(!prev&&ms>begin||prev&&(ms<last||ms-last>1500))return null;
+    integrate(ms);
+    const next=[];
+    for(let k=0;k<2;k++){
+      const rows=levels[k],prior=prev?.[k],now=new Map(),s=sides[k];
+      if(rows.length!==10)return null;
+      const sign=k===0?1:-1;
+      let boundary;
+      if(prior)for(const p of prior.keys())boundary=p;
+      for(const [p,q] of rows){
+        const old=prior?.get(p);
+        now.set(p,{q,since:old?.since??ms});
+        // Only infer a new level if it was inside the previous observable range.
+        if(ms>=start&&prior&&sign*(p-boundary)>=0)s.add+=Math.max(0,q-(old?.q||0));
+      }
+      if(ms>=start&&prior)for(const [p,row] of prior){
+        if(sign*(p-rows[9][0])<0)continue;
+        const drop=row.q-(now.get(p)?.q||0);
+        if(drop<=0)continue;
+        // A same-price trade can explain at most its own size, even across updates.
+        const key=Math.floor(ms/1000)+'/'+p,qty=s.prints.get(key)||0;
+        const take=Math.min(qty,drop);
+        if(take)s.prints.set(key,qty-take);
+        s.take+=take;s.pull+=drop-take;
+      }
+      next.push(now);
+    }
+    prev=next;last=ms;
+  }
+  if(!prev||stop-last>1500)return null;
+  integrate(stop);
+  const [b,a]=sides;
+  const share=(x,y)=>x+y>0?x/(x+y):null;
+  return [share(b.add,a.add),share(a.pull,b.pull),share(b.hold,a.hold),share(a.take,b.take)];
+}
+const domLabels=['增掛','減掛','持續','消耗'];
+function gradeDom(values,dir){
+  if(!values)return null;
+  const votes=values.map(x=>x!=null&&(dir>0?x>=.55:x<=.45));
+  const names=domLabels.filter((_,i)=>votes[i]);
+  return {names,pass:names.length>=2&&(votes[2]||votes[3])};
+}
+const domFlow=(()=>{
+  let frames=[],trades=[],version=0,checked=0,first=0;
+  const results=new Map();
+  function status(message){
+    for(const id of ['domFlowNow','domPreview'])$(id).textContent=message;
+  }
+  function clear(){
+    frames=[];trades=[];checked=0;
+    status('DOM 60s · 等待連續深度與成交');
+  }
+  function reset(){clear();results.clear();first=0;version++}
+  function frame(ms,next){
+    if(!Number.isSafeInteger(ms)||ms<=0){clear();return}
+    const last=frames.at(-1)?.ms;
+    if(ms<last||ms-last>1500||frames.length>=3000)clear();
+    frames.push({ms,levels:['B','A'].map(side=>Array.from(next[side].seen).slice(0,10).map(([p,t])=>[p,t.q]))});
+  }
+  function trade(t){
+    if(t.ms<trades.at(-1)?.ms||trades.length>=100000)clear();
+    trades.push({ms:t.ms,exact:t.exact,side:t.side,qty:t.qty});
+  }
+  function tick(connected){
+    const now=Math.min(frames.at(-1)?.ms??0,trades.at(-1)?.ms??0);
+    if(!connected||!now||Date.now()-now>5000){
+      status('DOM 60s · 等待連續深度與成交');return;
+    }
+    const stop=Math.floor(now/1000)*1000;
+    if(stop===checked)return;
+    checked=stop;
+    frames=frames.filter(f=>f.ms>=stop-70000);
+    trades=trades.filter(t=>t.ms>=stop-70000);
+    const since=Math.max(frames[0].ms+3000,trades[0].ms);
+    first||=stop;
+    const cutoff=quarterAt(stop);
+    if(!results.has(cutoff)&&since<=cutoff-60000){
+      const values=measureDom(frames,trades,cutoff);
+      if(values){
+        results.set(cutoff,values);version++;
+        for(const ms of results.keys())if(ms<cutoff-30*DAY)results.delete(ms);
+        recognition.redraw();
+      }
+    }
+    const values=since<=stop-60000&&measureDom(frames,trades,stop);
+    if(!values)status('DOM 60s · 收集中 '+Math.max(0,Math.min(60,Math.floor((stop-since)/1000)))+' / 60 秒');
+    else status('即時預覽 60s · '+values.map((x,i)=>domLabels[i]+(x==null?'—':(x>=.55?'↑':x<=.45?'↓':'≈')+Math.floor(Math.max(x,1-x)*100+1e-9)+'%')).join('  '));
+    if($('jointDialog').open)jointFlow.domReport();
+  }
+  return {clear,reset,frame,trade,tick,results,get version(){return version},get first(){return first}};
+})();
+
 // All decisions use only the seed bar and the following closed 15m bar.
 // Outcomes are attached separately and are never consulted by the chart.
 const jointFlow=(()=>{
@@ -6730,12 +6860,15 @@ const jointFlow=(()=>{
     const list=[];
     for(const t of candidates(d.book,quarterAt(end+1),threshold)){
       if(!t.core||t.ms<g.from*QUARTER)continue;
+      const grade=gradeDom(domFlow.results.get(t.ms+1),t.dir);
+      if($('jointMode').value==='dom'&&!grade?.pass)continue;
+      const detail=grade?'DOM '+(grade.pass?'通過':'未通過')+' '+grade.names.length+'/4 '+grade.names.join('、'):'DOM 資料不足';
       const {oi,depth}=extra(t,d);
-      const why=t.names.join('＋')+' · 次根收盤確認 · '+t.factors.join('、')+
+      const why=t.names.join('＋')+' · 次根收盤確認 · '+t.factors.join('、')+' · '+detail+
         (oi==null?' · OI 缺值':' · ΔOI '+oi.toFixed(2)+' BTC')+
         (depth==null?'':' · 歷史掛量差 '+(depth*100).toFixed(1)+'%');
       list.push({m:quarterAt(t.ms)/QUARTER,ms:t.ms,dir:t.dir,price:t.price,joint:true,
-        name:'聯合'+(t.dir===1?'↑':'↓'),why});
+        name:(grade?.pass?'DOM':'聯合')+(t.dir===1?'↑':'↓'),why});
     }
     return list;
   }
@@ -6763,7 +6896,43 @@ const jointFlow=(()=>{
       until=t.ms+3*QUARTER;return true;
     });
   }
+  function sessionRows(){
+    const end=recognition.result?.end;
+    if(!domFlow.first||!Number.isFinite(end)||!futuresDesk.data)return [];
+    const book=futuresDesk.data.book,dir=+$('jointDir').value;
+    const rows=[];
+    for(const t of candidates(book,quarterAt(end+1),recognition.threshold)){
+      if(!t.core||t.ms+1<domFlow.first||dir&&t.dir!==dir)continue;
+      const values=domFlow.results.get(t.ms+1),grade=gradeDom(values,t.dir);
+      const later=t.ms+3*QUARTER,q=book.quarters.get(quarterAt(later));
+      const bp=later<=end&&q&&!q.provisional?10000*t.dir*(q.close-t.price)/t.price:null;
+      rows.push({...t,values,grade,bp});
+    }
+    return rows;
+  }
+  function domReport(){
+    const rows=sessionRows(),covered=rows.filter(t=>t.grade);
+    const sample=select(covered,$('jointSpacing').value);
+    const done=sample.filter(t=>t.bp!=null);
+    const summary=list=>{
+      const s=stats(list);
+      return s.n?s.hits+'/'+s.n+' 同向 · '+(100*s.hits/s.n).toFixed(1)+'% · 均值 '+s.mean.toFixed(2)+' bp':'尚無已到期事件';
+    };
+    $('domExport').disabled=!rows.length;
+    const n=[...domFlow.results.keys()].filter(ms=>ms<=recognition.result?.end+1).length;
+    $('jointDOM').textContent='已觀測 '+n+' 根完整收盤窗 · 聯合 '+rows.length+' 筆 · 缺資料 '+(rows.length-covered.length)+(sample.length?' · 通過 '+sample.filter(t=>t.grade.pass).length+'/'+sample.length:'')+' · 待評估 '+(sample.length-done.length)+
+      (done.length?'\n同樣本原聯合　'+summary(done)+'\n其中 DOM 通過　'+summary(done.filter(t=>t.grade.pass)):
+        '\n僅記本頁觀測的收盤窗，滿 45 分鐘後比較。');
+  }
+  $('domExport').onclick=()=>{
+    const csv=['decision_utc,dir,status,bid_add_share,ask_pull_share,bid_hold_share,ask_take_share,aligned,move_45m_bp,threshold_pct',
+      ...sessionRows().map(t=>[new Date(t.ms+1).toISOString(),t.dir,!t.grade?'missing':t.grade.pass?'pass':'reject',
+        ...(t.values||[null,null,null,null]),t.grade?.names.join('|'),t.bp?.toFixed(6),recognition.threshold].join(','))].join('\r\n');
+    const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));
+    link.download='BTCUSDT-DOM-session.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
   function render(){
+    domReport();
     if(!report||!futuresDesk.data)return;
     const {start,stop,split,threshold,rows}=report;
     const all=rows.map(t=>({...t,...extra(t,futuresDesk.data)}));
@@ -6802,7 +6971,7 @@ const jointFlow=(()=>{
     $('jointExport').disabled=!all.length;
   }
   function open(){
-    report=null;$('jointResults').replaceChildren();$('jointExport').disabled=true;
+    report=null;domReport();$('jointResults').replaceChildren();$('jointExport').disabled=true;
     try{
       report=study(r,recognition.result.end,recognition.threshold);
       render();
@@ -6833,7 +7002,7 @@ const jointFlow=(()=>{
     link.download='BTCUSDT-joint-'+dateUtc(report.stop-1)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
   };
   function reset(){cached=report=null;if($('jointDialog').open)$('jointDialog').close()}
-  return {events,refresh,study,candidates,reset,get report(){return report}};
+  return {events,refresh,study,candidates,reset,domReport,get report(){return report}};
 })();
 
 // Binance bookDepth contains cumulative quantities by distance, without exact price levels.
@@ -6992,11 +7161,13 @@ const smartDOM=(()=>{
   const age=ms=>ms>=60000?Math.floor(ms/60000)+'m':Math.floor(ms/1000)+'s';
   const bucket=(p,step)=>Math.floor(Math.round(p*10)/step)*step;
   let book=null,depth=null,tape,selected=null,previous,changes,stamp,anchor,updated;
-  function resetTape(){
+  function resetTape(resetFlow=true){
+    if(resetFlow)domFlow.clear();
     $('domTape').textContent='等待即時成交同步';
     tape={levels:new Map(),buy:0,sell:0,id:0,since:0};
   }
   function clear(){
+    domFlow.clear();
     depth=null;previous=null;changes=[];stamp=0;anchor=true;updated=0;
     $('domRows').replaceChildren();$('domTotals').textContent='等待深度同步';
     $('domHint').textContent='同步後顯示買賣雙側掛量';$('domClock').textContent='—';
@@ -7011,7 +7182,7 @@ const smartDOM=(()=>{
   function close(){
     document.body.classList.remove('domOpen');$('domPanel').hidden=true;
     $('domLaunch').setAttribute('aria-expanded','false');
-    $('domInfo').close();clear();resetTape();selected=book=null;
+    $('domInfo').close();clear();resetTape();domFlow.reset();selected=book=null;
   }
   function open(d){
     close();book=d;privileges();$('domCount').value=local()?'20':'10';
@@ -7025,7 +7196,7 @@ const smartDOM=(()=>{
   function trade(d,t){
     if(book!==d||t.id<=tape.id)return;
     if(tape.id&&t.id!==tape.id+1)resetTape();
-    tape.id=t.id;tape.since||=t.ms;
+    domFlow.trade(t);tape.id=t.id;tape.since||=t.ms;
     const row=tape.levels.get(t.exact)||{buy:0,sell:0};
     const key=t.side==='B'?'buy':'sell';
     row[key]+=t.qty;tape[key]+=t.qty;tape.levels.set(t.exact,row);
@@ -7056,7 +7227,7 @@ const smartDOM=(()=>{
       }
       next[side]={seen};
     }
-    previous=next;
+    previous=next;domFlow.frame(fresh.ms,next);
     while(changes.length&&changes[0].ms<=ms-5000)changes.shift();
     if(expanded()&&!d.split&&ms-updated>=180)paint();
   }
@@ -7133,7 +7304,7 @@ const smartDOM=(()=>{
   $('domCount').onchange=()=>{privileges();clear();selected=null};
   $('domLarge').onchange=()=>{const el=$('domLarge');if(!el.validity.valid||!(+el.value>0))el.value=10;paint(true)};
   $('domRecenter').onclick=()=>{anchor=true;paint(true)};
-  $('domZero').onclick=()=>{resetTape();paint(true)};
+  $('domZero').onclick=()=>{resetTape(false);paint(true)};
   let pressed;
   $('domRows').onpointerdown=e=>{pressed=e.target.closest('button')?.dataset.price};
   $('domRows').onclick=e=>{
@@ -7147,6 +7318,7 @@ const smartDOM=(()=>{
     if(+$('domCount').value>cap()){privileges();clear()}
     if(!local()&&$('domAccess').textContent!=='未校驗 · 10 檔')privileges();
     if(previous&&Date.now()-stamp>3000)clear();
+    domFlow.tick(book.book.connected);
     if(expanded())paint();
   }
   return {open,close,capture,trade,clear,resetTape,tick,ladder,cap};
@@ -7301,7 +7473,7 @@ const futuresDesk=(()=>{
       function accept(book,t){
         const seq=book.seq;
         // Track actual insertions even when the previous tenth price moves.
-        const fresh={B:new Set(),A:new Set()};
+        const fresh={B:new Set(),A:new Set(),ms:t.T};
         for(const [side,rows] of [['B',t.b],['A',t.a]]){
           for(const [px,q] of rows)if(+q>0&&!book.raw[side].has(+px))fresh[side].add(+px);
         }
