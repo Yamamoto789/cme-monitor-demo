@@ -7030,7 +7030,7 @@ const smartDOM=(()=>{
     const key=t.side==='B'?'buy':'sell';
     row[key]+=t.qty;tape[key]+=t.qty;tape.levels.set(t.exact,row);
   }
-  function capture(d,b,ms){
+  function capture(d,b,ms,fresh){
     if(d!==book)return;
     if(depth!==b||ms<stamp||ms-stamp>3000)clear();
     depth=b;stamp=ms;
@@ -7042,12 +7042,11 @@ const smartDOM=(()=>{
       const raw=b.raw[side],prior=previous?.[side],bid=side==='B';
       const levels=[...raw].sort((a,b)=>bid?b[0]-a[0]:a[0]-b[0]).slice(0,count);
       const seen=new Map();
-      const boundary=prior?.edge;
       for(const [p,q] of levels){
         const old=prior?.seen.get(p);
         seen.set(p,{q,since:old?.since??ms});
         // Crossing the visible rank boundary alone is not an addition.
-        if(old||prior&&(bid?p>=boundary:p<=boundary)){
+        if(old||prior&&fresh[side].has(p)){
           const diff=q-(old?.q||0);
           if(diff)changes.push({ms,p,side,diff});
         }
@@ -7055,7 +7054,7 @@ const smartDOM=(()=>{
       if(prior)for(const [p,row] of prior.seen){
         if(!seen.has(p)&&!raw.has(p))changes.push({ms,p,side,diff:-row.q});
       }
-      next[side]={seen,edge:levels.at(-1)?.[0]};
+      next[side]={seen};
     }
     previous=next;
     while(changes.length&&changes[0].ms<=ms-5000)changes.shift();
@@ -7301,10 +7300,15 @@ const futuresDesk=(()=>{
       if(a.s!==sym||a.e!=='depthUpdate'||!Number.isSafeInteger(a.E)||Math.abs(Date.now()-a.E)>15000)throw Error();
       function accept(book,t){
         const seq=book.seq;
+        // Track actual insertions even when the previous tenth price moves.
+        const fresh={B:new Set(),A:new Set()};
+        for(const [side,rows] of [['B',t.b],['A',t.a]]){
+          for(const [px,q] of rows)if(+q>0&&!book.raw[side].has(+px))fresh[side].add(+px);
+        }
         book.diff(t,t.E);
         if(book.frames&&seq!==book.seq){
           if(book.raw.B.size<100||book.raw.A.size<100)throw Error('深度範圍不足，重新同步');
-          smartDOM.capture(d,book,t.E);
+          smartDOM.capture(d,book,t.E,fresh);
         }
         if(book.frames&&t.u===book.seq&&(!d.frames.length||t.E-d.frames.at(-1).ms>=450))sample(d,book,t.E);
       }
