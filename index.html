@@ -458,6 +458,38 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 #signalAudit,#signalCSV{color:#89d5ff;background:#183049}
 @media(max-width:620px){#signalDialog{padding:9px}#signalDialog table{font-size:10px}#signalDialog :is(th,td){padding:2px}}
 @media(max-width:1000px){#derivBar #mapToggle{grid-column:auto}}
+#jointTools,.jointFilters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#jointTools select{flex:1;min-width:0}
+#jointTools button,#jointExport,#jointDepth{background:#193958;color:#a2d9ff}
+#foundEvents button.joined{background:#192e48;border-left:2px solid #78b8fc;padding-left:5px}
+#jointDialog{color:#c8daeb;background:#101a2b;border:1px solid #39516a;border-radius:10px;width:min(710px,96vw);padding:16px;font:12px/1.55 sans-serif;max-height:92dvh;overflow:auto}
+#jointDialog::backdrop{background:#050911bd}
+#jointRange,#jointStatus,#jointDialog summary{color:#87c9ff}
+#jointDialog summary{cursor:pointer;margin-bottom:8px}
+#jointDialog .jointTable{overflow:auto;margin-top:10px}
+#jointDialog table{width:100%;font:12px/1.5 var(--mono);white-space:nowrap;border-collapse:collapse}
+#jointDialog :is(th,td){text-align:right;padding:4px 7px;color:#ccdef1}
+#jointDialog :is(th,td):first-child{text-align:left}
+#jointDialog th{color:#9ab5d3;background:#172840}
+#jointDialog tr:first-child th[colspan]{text-align:center}
+#jointDialog tbody tr:nth-child(3){background:#1c4053;font-weight:700}
+#jointDialog tr:nth-child(odd):nth-child(n+5){border-top:1px solid #3b516a}
+#jointDialog :is(th,td):nth-child(5){border-left:1px solid #39516a}
+#jointDialog td:nth-child(6){color:#87d6ff}
+#jointDialog button:disabled{opacity:.65}
+@media(max-width:590px){#jointDialog{padding:10px}#jointDialog table{font-size:11px}#jointDialog :is(th,td){padding:5px}}
+#jointDialog .jointCaution,#jointDialog td.jointCaution{color:#ffc079}
+#jointSummary{padding:6px 9px;border-radius:4px;color:#c5e1fb;background:#18344e}
+#jointPeriod{display:none}
+#jointPeriod [aria-pressed=true]{background:#22507b;color:#dfedff}
+@media(max-width:590px){
+  #jointPeriod{display:flex;gap:4px;margin:8px 0}
+  #jointDialog [data-period=late] thead tr:first-child th:nth-child(2),
+  #jointDialog [data-period=early] thead tr:first-child th:nth-child(3),
+  #jointDialog [data-period=late] :is(tbody tr,thead tr:nth-child(2))>:nth-child(n+2):nth-child(-n+4),
+  #jointDialog [data-period=early] :is(tbody tr,thead tr:nth-child(2))>:nth-child(n+5){display:none}
+  #jointDialog :is(th,td){padding:4px 2px}
+}
 
 </style>
 <main>
@@ -524,6 +556,22 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 <b>BTCUSDT · 分區掛量</b><select id="pastBand" aria-label="距中間價百分比"><option>0.2%</option><option>1%</option><option>2%</option><option>3%</option><option>4%</option><option>5%</option></select>
 <button id="lastDepth">前往最近快照</button><button id="retryDepth" hidden>重試</button><span id="pastStatus"></span>
 </div>
+<dialog id="jointDialog">
+<form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 聯合識別<button>關閉</button></form>
+<p id="jointRange"></p>
+<div class="jointFilters"><select id="jointDir" aria-label="方向"><option value="0">雙向</option><option value="1">上行 ↑</option><option value="-1">下行 ↓</option></select>
+<select id="jointSpacing" aria-label="重疊處理"><option value="all">全部事件</option><option value="separate">剔除重疊</option></select>
+<button id="jointDepth">載入歷史掛量</button><span id="jointStatus"></span></div>
+<div id="jointSummary"></div>
+<div id="jointPeriod"><button data-period="late" aria-pressed="true">後段</button><button data-period="early" aria-pressed="false">前段</button></div>
+<div class="jointTable" data-period="late"><table><thead><tr><th>篩選條件</th><th colspan="3">前段 · 約 ⅔</th><th colspan="3">後段 · 約 ⅓</th></tr><tr><th>同向 / 總數</th><th>筆數</th><th>同向率</th><th>均值 bp</th><th>筆數</th><th>同向率</th><th>均值 bp</th></tr></thead><tbody id="jointResults"></tbody></table></div>
+<p><span class="jointCaution">橙色表示少於 30 筆。</span>比較起點統一為原訊號下一根 15m 收盤，觀察再過 45 分鐘的方向和平均變動。1 bp = 0.01%。平盤算未符合。未扣成本，小樣本和正均值都不能證明有交易優勢。</p>
+<details><summary>如何判定聯合訊號和對照組</summary>
+<p>假突破、背離、吸收候選同根同向合併，方向衝突排除。下一根收盤須往訊號方向移動。聯合再要求至少一項證據。</p>
+<ol><li>原訊號同向至少兩種。</li><li>原 K 棒測試昨日或前 8 小時高低點（容許 5 bp），收回該價位內側。</li><li>確認棒同向 Delta 佔成交量至少 10%。</li></ol>
+<p>OI 比較確認收盤前 5 與 20 分鐘的快照。掛量取原 K 棒 ±0.2% 的買賣累積深度，至少 24 次快照，同向一側佔比達 55%。兩者各自與有資料的聯合樣本比較。歷史掛量為事後核對，未發布不補值，不參與主圖即時標記。</p>
+<p>前 32 根用於建立高低點，首日無昨高低。剔除跨段事件。剔除重疊時，每列、每段獨立保留最早事件，45 分鐘內不重複。後段為時間切分，並非未來實盤。CSV 包含所有可評估事件和篩選欄位。</p></details>
+<button id="jointExport">匯出全部事件 CSV</button></dialog>
 <dialog id="signalDialog">
 <form method="dialog" class="scanHead">BTCUSDT 永續 · 15m 訊號驗證<button>關閉</button></form>
 <p id="checkRange"></p>
@@ -547,6 +595,7 @@ body.unified #layout{display:grid;grid-template-columns:61px minmax(0,1fr) clamp
 <select id="levelList" aria-label="選取關鍵價位"></select>
 <div id="levelStats"></div>
 <div class="scanHead"><span>識別事件</span><button id="signalAudit">驗證 15m</button><small id="eventPeriod"></small></div>
+<div id="jointTools"><select id="jointMode" aria-label="15m 聯合識別顯示"><option value="all">聯合＋一般</option><option value="only">只看聯合</option><option value="off">只看一般</option></select><button id="jointOpen">聯合驗證</button></div>
 <div id="foundEvents" aria-live="off"></div>
 </section>
 <section id="nearBook"><div class="scanHead"><span>即時盤口</span><small id="bookSpread"></small></div>
@@ -6121,12 +6170,12 @@ const recognition=(()=>{
       b.setAttribute('aria-pressed',state.layers[k]=!['prefs','add','foot'].includes(k));
     }
     for(const k in settings)$(k).value=settings[k];
-    setLevel(null,false);mode(true);
+    $('jointMode').value='all';setLevel(null,false);mode(true);
     $('nearRows').textContent='等待永續合約深度…';$('bookSpread').textContent='';
   }
   function close(){
     if(!state)return;
-    mode(false);state=null;
+    jointFlow.reset();mode(false);state=null;
   }
   function stopped(){if(state){state.bookHTML=null;state.walls=[];orderBook(null);render()}}
   function orderBook(b){
@@ -6198,7 +6247,7 @@ const recognition=(()=>{
     const s=state,d=s.d,book=d.book,ref=book.lastPrice??g.visible.at(-1)?.raw.close;
     const end=Math.min(book.time,(g.to+1)*g.span-1);
     const latest=book.follow&&g.to===g.now&&d.depth&&Date.now()-(d.frames.at(-1)?.ms||0)<3000;
-    const key=[g.from,g.to,g.span,g.grid,book.time,book.revision,s.version,d.liq.length,latest&&s.lastFrame?.ms,layers.dist?.total].join('/');
+    const key=[g.from,g.to,g.span,g.grid,book.time,book.revision,s.version,d.oi.size,d.latest,pastDepth.data?.version,d.liq.length,latest&&s.lastFrame?.ms,layers.dist?.total].join('/');
     if(s.cache?.key===key)return s.cache;
     const rows=[];
     for(const q of book.quarters.values())if(q.ms+QUARTER-1<=end&&q.ms>=end-30*DAY)rows.push(q);
@@ -6253,7 +6302,7 @@ const recognition=(()=>{
     const walls=latest&&enabled('walls')?s.walls:[];
     for(const t of walls)add('掛單',t.dir===1?'持續買牆':'持續賣牆',t.price,(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同一美元格連續 '+((t.ms-t.start)/1000).toFixed(1)+' 秒達門檻',t.start);
     for(const p of s.custom)add('自訂','自訂價位',p,'本次看盤手動加入的價位');
-    const active=events.filter(e=>e.m>=g.from);
+    let active=events.filter(e=>e.m>=g.from);
     if(enabled('events')===false)active.length=0;
     if(enabled('trades'))for(const t of d.trades){
       if(t.ms<g.bounds[0]||t.ms>end||t.qty/1e8<s.config.scanSize)continue;
@@ -6261,7 +6310,10 @@ const recognition=(()=>{
     }
     if(enabled('liqs'))for(const t of d.liq)if(t.ms>=g.bounds[0]&&t.ms<=end)active.push({m:Math.floor(t.ms/g.span),ms:t.ms,name:t.short?'空單強平':'多單強平',dir:t.short?1:-1,price:t.price,why:'已接收強平快照 '+amt(t.usd)});
     if(enabled('walls'))for(const t of walls)active.push({m:g.now,ms:t.start,name:'掛單牆',dir:t.dir,price:t.price,why:(t.dir===1?'買 ':'賣 ')+fmtSize(t.size)+' BTC · 同側取樣至少 3 秒'});
+    const joint=jointFlow.events(d,g,end,s.config.scanDelta);
+    if(g.span===QUARTER&&$('jointMode').value==='only')active=[];
     active.sort((a,b)=>(b.ms??(b.m+1)*g.span-1)-(a.ms??(a.m+1)*g.span-1));
+    active=joint.reverse().concat(active);
     const nearest=list.slice().sort((a,b)=>Math.abs(a.p-last)-Math.abs(b.p-last));
     if(!s.fixed)s.selected=nearest.find(l=>l.id!=='掛單')||nearest[0];
     if(s.selected&&!list.some(l=>same(l,s.selected)))list.unshift(s.selected);
@@ -6365,7 +6417,8 @@ const recognition=(()=>{
       if(placed.some(b=>b.x<l+w+3&&b.x+b.w+3>l&&Math.abs(b.y-top)<19))continue;
       placed.push({x:l,y:top,w});
       c.beginPath();c.moveTo(px,py);c.lineTo(px-4,py+7*e.dir);c.lineTo(px+4,py+7*e.dir);c.fill();
-      c.fillStyle='#090f1be8';c.fillRect(l,top,w,16);
+      c.fillStyle=e.joint?'#263e64':'#090f1be8';c.fillRect(l,top,w,16);
+      if(e.joint){c.strokeStyle='#87bcff';c.strokeRect(l+.5,top+.5,w-1,15)}
       c.fillStyle=color;c.textAlign='center';c.font='600 10px sans-serif';c.fillText(e.name,l+w/2,top+8);
       s.hits.push({x:l,y:top,w,h:16,event:e});
     }
@@ -6435,23 +6488,26 @@ const recognition=(()=>{
         '<div class="roleTrack">'+tests.slice(-16).map(t=>'<i style="background:'+ink(t.side)+'" title="'+fullUtc(t.ms)+' UTC · '+(t.side===1?'支撐':'阻力')+' · '+(t.result===0?'未定':t.result===1?'守住':'穿越')+'"></i>').join('')+'</div>';
     }
     if(html!==s.stats){$('levelStats').innerHTML=s.stats=html}
-    $('eventPeriod').textContent='可視區 · '+a.events.length+' 筆';
+    $('eventPeriod').textContent=g.span===QUARTER?'聯合 '+a.events.filter(t=>t.joint).length+' 筆':'可視 '+a.events.length+' 筆';
+    if(g.span!==QUARTER&&$('jointMode').value==='only')$('jointMode').value='all';
+    const caption=g.span===QUARTER?'聯合＋一般':'聯合限 15m';
+    if($('jointMode').options[0].textContent!==caption)$('jointMode').options[0].textContent=caption;
     const recent=a.events.slice(0,50);
     const key=g.span+' '+recent.map(t=>t.m+t.name+t.price+t.why+t.ms).join('/');
     if(key!==s.eventKey){
       s.eventKey=key;
       $('foundEvents').replaceChildren(...recent.map(e=>{
         const button=document.createElement('button');
-        const time=e.ms??(e.m+1)*g.span-1;
+        const time=e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1;
         const at=g.span===DAY?dateUtc(time).slice(5):stamp(time).slice(0,5);
         button.innerHTML='<span>'+at+'</span><b style="color:'+ink(e.dir)+'">'+e.name+'</b><span>'+price(e.price)+'</span>';
-        button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
+        if(e.joint)button.className='joined';button.title=fullUtc(time)+' UTC · '+e.why;button.onclick=()=>selectEvent(e,g);return button;
       }));
       if(!recent.length)$('foundEvents').textContent='目前視窗沒有符合門檻的事件';
     }
   }
   function selectEvent(e,g){
-    setLevel({id:e.name,name:e.name,p:e.price,why:fullUtc(e.ms??(e.m+1)*g.span-1)+' UTC · '+e.why},true);render();
+    setLevel({id:e.name,name:e.name,p:e.price,why:fullUtc(e.joint?e.ms+1:e.ms??(e.m+1)*g.span-1)+' UTC · '+e.why},true);render();
   }
   function pick(pt){
     const hit=state.hits.find(h=>pt.x>=h.x&&pt.x<=h.x+h.w&&pt.y>=h.y&&pt.y<=h.y+h.h);
@@ -6480,7 +6536,7 @@ const recognition=(()=>{
     for(const k in settings)$(k).value=state.config[k]=settings[k];
     render();
   };
-  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,get threshold(){return state.config.scanDelta},get result(){return state?.cache}};
+  return {open,close,enabled,on,update,stopped,minutes,mode,background,overlay,axis,pick,redraw:render,get threshold(){return state.config.scanDelta},get result(){return state?.cache}};
 })();
 
 // Descriptive event study. Only use completed UTC sessions behind the chart cursor.
@@ -6535,6 +6591,167 @@ const signalCheck=(()=>{
   return {get report(){return report}};
 })();
 
+// All decisions use only the seed bar and the following closed 15m bar.
+// Outcomes are attached separately and are never consulted by the chart.
+const jointFlow=(()=>{
+  let cached,report;
+  const stats=list=>({n:list.length,hits:list.filter(t=>t.bp>0).length,
+    mean:list.length?list.reduce((n,t)=>n+t.bp,0)/list.length:null});
+  function candidates(book,stop,threshold){
+    const start=Math.max(book.start,utcDay(stop-1)-30*DAY);
+    if(cached?.book===book&&cached.stop===stop&&cached.threshold===threshold&&cached.revision===book.revision)return cached.signals;
+    const bars=[],daily=new Map();
+    for(let ms=start;ms<stop;ms+=QUARTER){
+      const q=book.quarters.get(ms);
+      if(!q||q.provisional)break;
+      bars.push({ms,m:ms/QUARTER,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,delta:q.delta,cvd:q.priorCvd+q.delta});
+      const day=utcDay(ms),d=daily.get(day)||{low:Infinity,high:-Infinity,n:0};
+      d.low=Math.min(d.low,q.low);d.high=Math.max(d.high,q.high);d.n++;daily.set(day,d);
+    }
+    const seeds=new Map();
+    for(const e of identifyBars(bars,threshold).events){
+      if(!seeds.has(e.m))seeds.set(e.m,[]);
+      seeds.get(e.m).push(e);
+    }
+    const signals=[];
+    for(let i=32;i+1<bars.length;i++){
+      const b=bars[i],next=bars[i+1],group=seeds.get(b.m);
+      if(!group||group.some(e=>e.dir!==group[0].dir))continue;
+      const dir=group[0].dir,prior=bars.slice(i-32,i),day=daily.get(utcDay(b.ms)-DAY);
+      const edge=dir>0?Math.min(...prior.map(t=>t.low)):Math.max(...prior.map(t=>t.high));
+      const touch=p=>dir*(b.close-p)>0&&(dir>0?b.low<=p*1.0005:b.high>=p*.9995);
+      const levels=[];
+      if(touch(edge))levels.push(dir>0?'8h 低':'8h 高');
+      if(day?.n===96&&touch(dir>0?day.low:day.high))levels.push(dir>0?'昨低':'昨高');
+      const factors=[];
+      if(group.length>1)factors.push('同向共現');
+      if(levels.length)factors.push(levels.join('/'));
+      if(next.volume>0&&dir*next.delta*10>=next.volume)factors.push('Δ '+(100*next.delta/next.volume).toFixed(1)+'%');
+      const confirmed=dir*(next.close-b.close)>0;
+      signals.push({seed:b.ms,ms:next.ms+QUARTER-1,dir,confirmed,level:levels.length>0,
+        names:group.map(e=>e.name),factors,price:next.close,core:confirmed&&factors.length>0});
+    }
+    cached={book,stop,threshold,revision:book.revision,signals};
+    return signals;
+  }
+  function extra(t,d){
+    const prior=d.oi.get(t.ms+1-1200000),now=d.oi.get(t.ms+1-300000);
+    const oi=prior>0&&now>0?now-prior:null;
+    const bucket=pastDepth.data?.quarters?.get(t.seed);
+    const depth=bucket?.n>=24&&bucket.bid+bucket.ask>0?(bucket.bid-bucket.ask)/(bucket.bid+bucket.ask):null;
+    return {oi,depth};
+  }
+  function events(d,g,end,threshold){
+    if(g.span!==QUARTER||$('jointMode').value==='off')return [];
+    const list=[];
+    for(const t of candidates(d.book,quarterAt(end+1),threshold)){
+      if(!t.core||t.ms<g.from*QUARTER)continue;
+      const {oi,depth}=extra(t,d);
+      const why=t.names.join('＋')+' · 次根收盤確認 · '+t.factors.join('、')+
+        (oi==null?' · OI 缺值':' · ΔOI '+oi.toFixed(2)+' BTC')+
+        (depth==null?'':' · 歷史掛量差 '+(depth*100).toFixed(1)+'%');
+      list.push({m:quarterAt(t.ms)/QUARTER,ms:t.ms,dir:t.dir,price:t.price,joint:true,
+        name:'聯合'+(t.dir===1?'↑':'↓'),why});
+    }
+    return list;
+  }
+  function study(book,end,threshold){
+    const stop=utcDay(end+1),start=Math.max(book.start,stop-30*DAY);
+    const split=stop-Math.ceil((stop-start)/DAY/3)*DAY;
+    for(let ms=start;ms<stop;ms+=QUARTER){
+      const bar=book.quarters.get(ms);
+      if(!bar||bar.provisional)throw Error('等待完整 15m 資料 · '+fullUtc(ms));
+    }
+    const rows=[];
+    for(const t of candidates(book,stop,threshold)){
+      const later=t.ms+3*QUARTER;
+      // Neither formation nor outcome may straddle the evaluation boundary.
+      if(t.seed<start||later>=stop||t.seed<split&&later>=split)continue;
+      const after=book.quarters.get(quarterAt(later)).close;
+      rows.push({...t,after,bp:10000*t.dir*(after-t.price)/t.price});
+    }
+    return {start,stop,split,threshold,rows};
+  }
+  function select(list,mode){
+    let until=0;
+    return list.filter(t=>{
+      if(mode==='separate'&&t.ms<until)return false;
+      until=t.ms+3*QUARTER;return true;
+    });
+  }
+  function render(){
+    if(!report||!futuresDesk.data)return;
+    const {start,stop,split,threshold,rows}=report;
+    const all=rows.map(t=>({...t,...extra(t,futuresDesk.data)}));
+    const mode=$('jointSpacing').value,dir=+$('jointDir').value;
+    const statsBy=[],out=$('jointResults');out.replaceChildren();
+    const pct=s=>s.n?(100*s.hits/s.n).toFixed(1)+'%':'—';
+    const fmt=s=>s.n?(s.mean>0?'+':'')+s.mean.toFixed(2):'—';
+    $('jointRange').textContent=dateUtc(start)+' – '+dateUtc(stop-1)+' UTC · 吸收門檻 '+threshold+'% · 後段自 '+dateUtc(split);
+    for(const [name,filter] of [
+      ['原訊號延後一根',t=>true],['＋次根確認',t=>t.confirmed],['聯合 ≥ 1 項',t=>t.core],
+      ['聯合 ≥ 2 項',t=>t.core&&t.factors.length>=2],
+      ['聯合且 OI 可用',t=>t.core&&t.oi!=null],['其中 OI 增加',t=>t.core&&t.oi>0],
+      ['聯合且掛量可用',t=>t.core&&t.depth!=null],['其中同向失衡',t=>t.core&&t.dir*t.depth>=.10],
+      ['OI 與掛量皆可用',t=>t.core&&t.depth!=null&&t.oi!=null],
+      ['兩項皆符合',t=>t.core&&t.oi>0&&t.dir*t.depth>=.10]
+    ]){
+      const eligible=all.filter(t=>(!dir||t.dir===dir)&&filter(t));
+      const parts=[eligible.filter(t=>t.seed<split),eligible.filter(t=>t.seed>=split)].map(a=>stats(select(a,mode)));
+      statsBy.push({name,parts});
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td>'+name+'</td>'+parts.map(s=>'<td>'+(s.n?s.hits+'/'+s.n:'—')+'</td><td class="'+(s.n&&s.n<30?'jointCaution':'')+'">'+pct(s)+'</td><td>'+fmt(s)+'</td>').join('');
+      out.append(tr);
+    }
+    report.stats=statsBy;report.visible=all;
+    const base=statsBy[0].parts,core=statsBy[2].parts;
+    $('jointSummary').textContent=['前段','後段'].map((name,i)=>{
+      const a=base[i],b=core[i];
+      if(!b.n)return name+' · 無聯合樣本';
+      const diff=100*(b.hits/b.n-a.hits/a.n);
+      return name+' · '+a.n+' → '+b.n+' 筆，同向率 '+(diff>0?'+':'')+diff.toFixed(1)+' 個百分點';
+    }).join('　｜　');
+    const s=pastDepth.data;
+    $('jointDepth').textContent=s.busy?'核對中 '+s.days.size+' 日':s.days.size>=30?'已核對 30 日':s.errors.size?'重試掛量缺檔':'載入歷史掛量';
+    $('jointDepth').disabled=s.busy||s.days.size>=30;
+    $('jointStatus').textContent='OI '+futuresDesk.data.oi.size+' 筆 · 掛量 '+s.days.size+' 日'+(s.errors.size?' · '+s.errors.size+' 日缺檔 '+dateUtc([...s.errors.keys()][0]):'');
+    $('jointExport').disabled=!all.length;
+  }
+  function open(){
+    report=null;$('jointResults').replaceChildren();$('jointExport').disabled=true;
+    try{
+      report=study(r,recognition.result.end,recognition.threshold);
+      render();
+    }catch(e){$('jointRange').textContent=e.message}
+    $('jointDialog').showModal();
+  }
+  function refresh(){if($('jointDialog').open)render()}
+  $('jointDialog').onclose=()=>{if($('pastControls').hidden)pastDepth.stop()};
+  for(const b of $('jointPeriod').children)b.onclick=()=>{
+    document.querySelector('.jointTable').dataset.period=b.dataset.period;
+    for(const btn of $('jointPeriod').children)btn.setAttribute('aria-pressed',btn===b);
+  };
+  $('jointOpen').onclick=open;
+  $('jointDir').onchange=$('jointSpacing').onchange=render;
+  $('jointMode').onchange=()=>{
+    if(+$('span').value!==QUARTER&&$('jointMode').value!=='off'){
+      $('span').value=String(QUARTER);$('span').onchange();
+    }
+    recognition.redraw();
+  };
+  $('jointDepth').onclick=()=>{pastDepth.data.errors.clear();pastDepth.start(true)};
+  $('jointExport').onclick=()=>{
+    if(!report)return;
+    const iso=ms=>new Date(ms).toISOString();
+    const csv=['seed_open_utc,decision_utc,period,dir,seeds,confirmed,extra_count,factors,joint,delta_oi_btc,depth_imbalance,close,close_45m,move_bp,threshold_pct',
+      ...report.visible.map(t=>[iso(t.seed),iso(t.ms+1),t.seed<report.split?'early':'late',t.dir,t.names.join('|'),+t.confirmed,t.factors.length,t.factors.join('|'),+t.core,t.oi,t.depth,t.price,t.after,t.bp.toFixed(6),report.threshold].join(','))].join('\r\n');
+    const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));
+    link.download='BTCUSDT-joint-'+dateUtc(report.stop-1)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
+  function reset(){cached=report=null;if($('jointDialog').open)$('jointDialog').close()}
+  return {events,refresh,study,candidates,reset,get report(){return report}};
+})();
+
 // Binance bookDepth contains cumulative quantities by distance, without exact price levels.
 const pastDepth=(()=>{
   const bands=[.2,1,2,3,4,5];
@@ -6576,7 +6793,7 @@ const pastDepth=(()=>{
     return frames;
   }
   function open(d){
-    close();state={d,days:new Map(),errors:new Map(),version:0};
+    close();state={d,days:new Map(),quarters:new Map(),errors:new Map(),version:0};
     $('pastStatus').textContent='';$('retryDepth').hidden=true;
   }
   function close(){
@@ -6592,11 +6809,11 @@ const pastDepth=(()=>{
     $('pastStatus').textContent=(s.busy?'讀取中 · ':'')+s.days.size+' 日已核對'+(msg.length?' · 缺 '+msg.length+' 日，'+msg[0]:'')+' · 無快照處留白';
     $('pastStatus').title=msg.join('\n');
     $('retryDepth').hidden=!msg.length||s.busy;
-    $('lastDepth').disabled=!s.days.size;
+    $('lastDepth').disabled=!s.days.size;jointFlow.refresh();
   }
-  async function start(){
+  async function start(forStudy=false){
     const s=state;
-    if(!s||s.busy||$('pastControls').hidden)return;
+    if(!s||s.busy||(!forStudy&&$('pastControls').hidden))return;
     const end=utcDay(s.d.book.end);
     const ctrl=s.ctrl=new AbortController();
     s.busy=true;status(s);
@@ -6605,6 +6822,10 @@ const pastDepth=(()=>{
       try{
         const frames=await load(day,ctrl.signal);
         if(ctrl.signal.aborted)return;
+        for(const f of frames){
+          const ms=quarterAt(f.ms),v=s.quarters.get(ms)||{n:0,bid:0,ask:0};
+          v.n++;v.bid+=f.q[0];v.ask+=f.q[1];s.quarters.set(ms,v);
+        }
         s.days.set(day,frames);s.version++;
       }catch(e){if(ctrl.signal.aborted)return;s.errors.set(day,e.message)}
       status(s);
@@ -6777,7 +6998,7 @@ const futuresDesk=(()=>{
         d.latest=Math.max(d.latest||0,t.timestamp);
       }
       for(const t of d.oi.keys())if(t<d.latest-31*DAY)d.oi.delete(t);
-      ticker();if(fp.g)chart(fp.g);
+      ticker();jointFlow.refresh();if(fp.g)chart(fp.g);
       return data[0]?.timestamp;
     }
     let oldest,backfilled=false;
