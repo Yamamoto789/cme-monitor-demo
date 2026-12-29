@@ -338,6 +338,21 @@ body.perpDesk main{padding:6px 9px}
 #liqMap{width:100%;height:0;flex:1;min-height:300px;cursor:crosshair;touch-action:pan-y}
 .depthKey{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#9eb1c9;font:11px/16px -apple-system,sans-serif}
 .depthKey i{width:clamp(54px,6vw,96px);height:6px;background:var(--depth-ramp);border-radius:2px;box-shadow:0 0 0 1px #98aac224}
+button.depthKey{border:0;background:transparent;padding:4px 0;min-width:0}
+button.depthKey::after{content:"▾";color:#8098b5}
+button.depthKey:hover,button.depthKey:focus-visible{color:#eaf5ff}
+#heatPrefs{position:fixed;inset:0;margin:auto;width:min(342px,calc(100vw - 20px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;color:#d9e6f5;background:#0f1928;border:1px solid #354761;border-radius:10px;box-shadow:0 12px 50px #030813a8;font-size:13px}
+#heatPrefs .spread,#heatPrefs label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#heatPrefs label{min-height:36px}
+#heatPrefs .heatRamp{height:6px;margin:14px 0;background:var(--depth-ramp);border-radius:4px}
+#heatPrefs span{font:12px var(--mono);color:#ffb28a}
+#heatPrefs input{min-width:0;accent-color:#ef886d;cursor:pointer}
+#heatPrefs input[type=checkbox]{width:18px;height:18px;flex:none;margin:0 0 0 auto}
+#heatPrefs input[type=range]{width:100%;height:22px;margin:0}
+#heatPrefs p{font-size:12px;line-height:1.6;color:#9bafc9;margin:10px 0 15px}
+#heatPrefs :is(button,select){min-height:32px;padding:5px 9px}
+#heatPrefs #heatDefault{color:#a9defc;background:#15314a}
+@media(min-width:1001px){#heatPrefs{margin-left:calc(25vw - 171px)}}
 #mapRead{padding:5px 9px;color:#c6d9f2;font:11px/16px var(--mono);min-height:26px;border-bottom:1px solid var(--edge);text-wrap:balance}
 #liquidity{container-type:inline-size}
 @container(max-width:560px){
@@ -1053,7 +1068,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <p>這裡一律顯示即時盤口，回看歷史時也一樣。點價位只會在主圖固定該價位，不會下單。</p></dialog>
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><span id="mapState"></span>
-<span id="liqKey" class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span>
+<button popovertarget="heatPrefs" id="liqKey" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button>
 <select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option></select>
 <select id="mapRange" aria-label="熱圖價格範圍"><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
 <select id="mapMin" aria-label="成交氣泡門檻"><option value="0">全部成交</option><option value="0.1">≥ 0.1 BTC</option><option value="1">≥ 1 BTC</option><option value="10">≥ 10 BTC</option></select></div>
@@ -1062,6 +1077,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <section>
 <div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="drawButton" popovertarget="drawMenu">繪圖 ▾</button><button id="coreSettings" aria-expanded="false">參數</button></div>
 <div class="tools coreOnly" id="corePrefs" hidden>
+<button class="perpStudy" popovertarget="heatPrefs">熱圖調校 ▾</button>
 <label>VRVP<select id="vpStyle"><option value="split">主賣 × 主買</option><option value="volume">總量</option><option value="delta">Delta</option></select></label>
 <label>價值區<select id="vaPct"><option>68</option><option selected>70</option><option>80</option><option>90</option></select>%</label>
 <label>CVD<select id="cvdStyle"><option value="bars">K 線</option><option value="line">收盤線</option></select></label>
@@ -1141,7 +1157,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <button id="jumpNow" hidden title="回到最新行情，保留縮放比例" aria-label="回到最新行情">最新 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 5 5-5 5m6-10 5 5-5 5"/></svg></button>
 </div></div>
 <div id="paneGrip" role="separator" aria-orientation="horizontal" aria-label="副圖高度" tabindex="0" title="拖曳調整副圖高度，雙擊恢復預設。也可用上下鍵調整。"></div>
-<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><span class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span><small id="heatRead"></small></div>
+<div id="heatSync" hidden><div class="spread tools"><b>流動性熱圖</b><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><small id="heatRead"></small></div>
 <canvas id="syncCanvas" aria-label="與主圖同步的歷史深度與成交"></canvas></div>
 <div id="comparePane" hidden>
 <div class="spread tools"><div class="row"><select id="compareSymbol" aria-label="副圖商品"><option value="same">同商品</option><option value="eth">ETHUSDT 永續 · Binance 即時</option></select><select id="compareSpan" aria-label="副圖週期"></select><small id="compareStatus"></small></div><span class="num blue" id="compareInfo"></span></div>
@@ -1150,7 +1166,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <canvas hidden id="derivChart" aria-label="未平倉量、OI 變化及歷史資金費率"></canvas>
 <canvas id="histCanvas" aria-label="各根成交量與 Delta 柱狀圖"></canvas>
 <div class="hint spread"><span id="studyHover">滾輪縮放時間　·　拖曳平移　·　右軸縮放價格　·　雙擊重設</span><span id="fpHint"></span></div></div>
-<div class="tools" id="heatTools" hidden><span class="depthKey" title="亮度表示掛量，買賣方向看成交氣泡">掛量低<i aria-hidden="true"></i>高</span><label>深度色階<select id="strength"><option value="0.5">低</option><option value="1" selected>中</option><option value="2">高</option></select></label><label>成交氣泡<select id="bubble"></select></label><small>掛量　少</small><span style="width:78px;height:7px;border-radius:2px;background:linear-gradient(90deg,#16233c,#1c578c,#448fd1,#edc05f,#fff0b6)"></span><small>多</small><span class="green">● 買入</span><span class="red">● 賣出</span></div>
+<div class="tools" id="heatTools" hidden><button popovertarget="heatPrefs" class="depthKey" title="熱圖調校 · 亮度表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button><label>深度色階<select id="strength"><option value="0.5">低</option><option value="1" selected>中</option><option value="2">高</option></select></label><label>成交氣泡<select id="bubble"></select></label><small>掛量　少</small><span style="width:78px;height:7px;border-radius:2px;background:linear-gradient(90deg,#16233c,#1c578c,#448fd1,#edc05f,#fff0b6)"></span><small>多</small><span class="green">● 買入</span><span class="red">● 賣出</span></div>
 <canvas hidden id="chart" aria-label="流動性、價格及累積 Delta"></canvas>
 <div hidden id="inspect" class="hint"></div>
 </section>
@@ -1259,6 +1275,21 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <div class="scroll" style="max-height:330px"><table id="watch"></table></div><div id="watchHint" class="hint"></div></section>
 </div></div>
 <footer id="status"></footer></main>
+<div id="heatPrefs" popover="auto" role="dialog" aria-labelledby="heatHeading">
+  <div class="spread"><strong id="heatHeading">熱圖調校</strong><button popovertarget="heatPrefs" popovertargetaction="hide" aria-label="關閉熱圖調校">關閉</button></div>
+  <div class="heatRamp" aria-hidden="true"></div>
+  <label>高斯平滑<select id="heatSmooth">
+    <option value="auto">自動 · 隨縮放</option><option value="0">關閉</option>
+    <option value="0.6">輕柔 · σ 0.6 格</option><option value="1">標準 · σ 1 格</option><option value="1.5">柔和 · σ 1.5 格</option>
+  </select></label>
+  <label>自動對比度<input type="checkbox" id="heatAuto" checked></label>
+  <label for="heatLow">低掛量截斷<span id="heatFloor">不截斷</span></label>
+  <input id="heatLow" type="range" min="0" max="50" value="0" step="1" aria-describedby="heatHint">
+  <label for="heatHigh">高掛量截斷<span id="heatCeil">P95</span></label>
+  <input id="heatHigh" type="range" min="75" max="100" value="95" step="1" aria-describedby="heatHint">
+  <p id="heatHint">最高約 5% 的掛量共用最亮色。只計算可見的正掛量。平滑沿價格軸進行，游標與盤口保留原始數值。</p>
+  <div class="spread"><button id="heatPlain">全部關閉</button><button id="heatDefault">恢復預設</button></div>
+</div>
 <dialog id="help"><div class="spread"><h2>讀圖與計算方式</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
 <p><strong>dxFeed Demo</strong>　從商品選單直接連線至官方測試服務。ES、NQ、GC 可能只有日摘要。SPY 與 AAPL 是美股延遲逐筆範例，數量單位為股。僅繪製本次連線收到的有效逐筆，未知方向只計入總量，時差按最新有效成交與裝置時鐘計算。此模式不提供 MBO。斷線後需手動重連，統計會重置。</p>
 <p><strong>合併主圖</strong>　用左側按鈕開關圖層，點右軸標籤或右側選單選取價位。藍紫與青色帶是成交密集區估算，取最近 48 小時已收盤的 1m 成交額，按每分鐘均價分組，從首次出現的時間開始畫。深色至珊瑚紅的熱圖來自本次連線的深度快照，越亮表示掛量越大。逐價明細齊全後才顯示 VRVP、POC、VAH、VAL、HVN。頂欄和盤口維持即時，主圖與判定跟隨回放游標，向左平移只改變可視範圍。</p>
@@ -2438,6 +2469,177 @@ const depthInk=(()=>{
   document.documentElement.style.setProperty('--depth-ramp','linear-gradient(90deg,'+stops.join(',')+')');
   return {rgb,hex,overlay,buy:'#21c5a3',sell:'#ff537c',outline:'#080f1ddd'};
 })();
+// Display only. Depth samples, wall detection, hover values and DOM stay in source units.
+const depthFilter=(()=>{
+  const key='cme-monitor.heat.v1';
+  const smooth=$('heatSmooth'),auto=$('heatAuto'),low=$('heatLow'),high=$('heatHigh');
+  const defaults={smooth:'auto',auto:true,low:0,high:95};
+  function load(v){
+    smooth.value=Array.from(smooth.options).some(o=>o.value===v.smooth)?v.smooth:defaults.smooth;
+    auto.checked=typeof v.auto==='boolean'?v.auto:true;
+    low.value=String(Number.isInteger(v.low)?v.low:defaults.low);
+    high.value=String(Number.isInteger(v.high)?v.high:defaults.high);
+  }
+  try{load(JSON.parse(localStorage.getItem(key)||'{}')??{})}catch{load(defaults)}
+  let version=0,pending=0;
+  function labels(){
+    $('heatFloor').textContent=+low.value?'P'+low.value:'不截斷';
+    $('heatCeil').textContent=+high.value<100?'P'+high.value:'不截斷';
+    $('heatHint').textContent=(+high.value<100?'最高約 '+(100-Number(high.value))+'% 的掛量共用最亮色。':'高掛量不截斷。')+
+      '只計算可見的正掛量。平滑沿價格軸進行，游標與盤口保留原始數值。';
+  }
+  labels();
+  function refresh(){
+    labels();version++;
+    if(!pending)pending=requestAnimationFrame(()=>{
+      pending=0;
+      try{localStorage.setItem(key,JSON.stringify({smooth:smooth.value,auto:auto.checked,low:+low.value,high:+high.value}))}catch{}
+      if(stocked){drawChart();futuresDesk.heat()}
+    });
+  }
+  $('heatPrefs').addEventListener('input',refresh);
+  $('heatDefault').onclick=()=>{load(defaults);refresh()};
+  $('heatPlain').onclick=()=>{load({smooth:'0',low:0,high:100,auto:false});refresh()};
+
+  function kernel(px){
+    const sigma=smooth.value==='auto'?(px>=8?.6:px>=3?.85:1.2):+smooth.value;
+    return Array.from({length:1+Math.ceil(sigma*3)},(_,i)=>i?Math.exp(-i*i/(2*sigma*sigma)):1);
+  }
+  // Each column is independent. Stop at coverage gaps and renormalize at either edge.
+  function blur(src,offset,len,k,out,at){
+    for(let j=0;j<len;j++){
+      const q=src[offset+j];
+      if(!Number.isFinite(q)){out[at+j]=NaN;continue}
+      let sum=q,weight=1;
+      for(let r=1;r<k.length&&j>=r;r++){
+        const v=src[offset+j-r];if(!Number.isFinite(v))break;
+        sum+=v*k[r];weight+=k[r];
+      }
+      for(let r=1;r<k.length&&j+r<len;r++){
+        const v=src[offset+j+r];if(!Number.isFinite(v))break;
+        sum+=v*k[r];weight+=k[r];
+      }
+      out[at+j]=sum/weight;
+    }
+  }
+  // Select a rank in place instead of sorting the whole ten-minute depth window.
+  function nth(data,n,index){
+    let left=0,right=n-1;
+    for(let pass=0;left<right;pass++){
+      if(pass===32){data.subarray(left,right+1).sort();break}
+      const pivot=data[(left+right)>>>1];
+      let i=left,j=right;
+      while(i<=j){
+        while(data[i]<pivot)i++;
+        while(data[j]>pivot)j--;
+        if(i<=j){const t=data[i];data[i++]=data[j];data[j--]=t}
+      }
+      if(index<=j)right=j;
+      else if(index>=i)left=i;
+      else break;
+    }
+    return data[index];
+  }
+  // Nearest rank on visible positive volumes, after smoothing. Empty cells do not
+  // drag the percentiles toward zero. Map the median to roughly 35% brightness.
+  function scale(values,base,exponent,gain=1,plainMax=255){
+    const adaptive=auto.checked,lower=+low.value,upper=+high.value;
+    let floor=0,cap=base,gamma=exponent;
+    if(adaptive||lower||upper<100){
+      const sample=new Float32Array(values.length);
+      let count=0;
+      for(let i=0;i<values.length;i++)if(values[i]>0&&Number.isFinite(values[i]))sample[count++]=values[i];
+      if(count){
+        const rank=(p)=>nth(sample,count,Math.max(0,Math.ceil(count*p/100)-1));
+        if(adaptive||upper<100)cap=rank(upper);
+        if(lower)floor=rank(lower);
+        if(floor>=cap)floor=0;
+        if(adaptive){
+          const mid=(rank(50)-floor)/(cap-floor);
+          gamma=mid>0&&mid<1?Math.max(.4,Math.min(1.6,Math.log(.35)/Math.log(mid))):.8;
+        }
+      }
+    }
+    const span=Math.max(1e-12,cap-floor)*gain;
+    const max=adaptive||lower||upper<100?255:plainMax;
+    const index=(q)=>!(q>floor)?0:Math.min(255,Math.round(max*Math.pow(Math.min(1,(q-floor)/span),gamma)));
+    return {floor,cap,gamma,index};
+  }
+  const cache={};
+  function frames(view,rows,lo,hi,px,threshold=0){
+    const k=kernel(px),split=view==='map';
+    const stride=split?hi-lo:rows.reduce((n,f)=>Math.max(n,f.levels.length),0);
+    const id=[version,lo,hi,rows.length,k[1],threshold].join('/');
+    const old=cache[view];
+    if(old&&old.key===id&&rows.every((f,i)=>f===old.rows[i]))return old;
+    const values=new Float32Array(stride*rows.length);
+    let peak=.001;
+    for(let i=0;i<rows.length;i++){
+      const f=rows[i],start=Math.max(lo,f.lo),end=Math.min(hi,f.lo+f.levels.length);
+      const offset=start-f.lo;
+      if(end<=start)continue;
+      blur(f.levels,offset,end-start,k,values,i*stride+(split?start-lo:offset));
+      for(let j=offset;j<end-f.lo;j++)if(f.levels[j]>peak)peak=f.levels[j];
+    }
+    const {index}=scale(values,split?peak:threshold*1.5,split?.71:1,1,split?275:255);
+    const pixels=new Uint8Array(values.length);
+    for(let j=0;j<values.length;j++)pixels[j]=index(values[j]);
+    return cache[view]={rows:rows.slice(),stride,key:id,pixels,peak};
+  }
+
+  const replayCache=new WeakMap();
+  // Replay is sparse. Merge adjacent levels' change times without sampling ahead
+  // or creating a dense time-by-price matrix for a full session.
+  function history(bottom,top,start,end,dy,
+                   paint){
+    const flow=r.flow,depth=flow.depth,k=kernel(dy),radius=k.length-1;
+    const key=[version,bottom,top,start,end,live,archived,r.low,r.high,flow.changes,depth.size,k[1],$('strength').value].join('/');
+    function render(data){
+      const {prices,times,shades}=data;
+      for(let i=0;i<shades.length;i++)if(shades[i])paint(prices[i],times[i*2],times[i*2+1],depthInk.hex[shades[i]]);
+    }
+    const saved=replayCache.get(flow);
+    if(saved?.key===key)return render(saved);
+    const visible=(p)=>p>=bottom&&p<=top&&(!live||archived||(p>=r.low&&p+1<=r.high));
+    const sizes=[],times=[],prices=[];
+    for(const [p,own] of depth){
+      if(!visible(p)||!own.length)continue;
+      const streams=[];
+      for(const direction of [-1,1]){
+        let since=own[0].ms;
+        for(let d=direction<0?0:1;d<=radius;d++){
+          const level=p+direction*d,rows=depth.get(level);
+          if(!rows?.length||!visible(level))break;
+          since=Math.max(since,rows[0].ms);
+          if(since>=end)break;
+          let a=0,b=rows.length;
+          while(a<b){const m=(a+b)>>>1;if(rows[m].ms<=start)a=m+1;else b=m}
+          streams.push({rows,pos:a-1,weight:k[d],since});
+        }
+      }
+      let t=start;
+      while(t<end){
+        let next=end,sum=0,weight=0,known=false;
+        for(const s of streams){
+          const rows=s.rows;
+          while(s.pos+1<rows.length&&rows[s.pos+1].ms<=t)s.pos++;
+          if(s.pos+1<rows.length)next=Math.min(next,rows[s.pos+1].ms);
+          if(t<s.since||s.pos<0)continue;
+          const row=rows[s.pos];
+          if(rows===own)known=true;
+          weight+=s.weight;sum+=s.weight*(row.b+row.a);
+        }
+        if(known&&sum>0){sizes.push(sum/weight);times.push(t,next);prices.push(p)}
+        t=next;
+      }
+    }
+    const {index}=scale(sizes,live?6e8:85,.5,+$('strength').value);
+    const data={key,prices,times,shades:Uint8Array.from(sizes,index)};
+    replayCache.set(flow,data);
+    render(data);
+  }
+  return {frames,history,scale,kernel,blur};
+})();
 const chart=$('chart');
 let mode='footprint',pan=0,drag=null,cursor=null,geom;
 function windowBounds(){
@@ -2479,20 +2681,10 @@ function drawChart(){
   const px=(p)=>fmt(p);
   geom={top,bottom,dy,base,right,start,end,duration};
   if(mode==='heat'){
-    const scale=(live?600000000:85)*Number($('strength').value);
-    for(let p=bottom;p<=top;p++){
-      const rows=r.flow.depth.get(p);
-      if(!rows||live&&!archived&&(p<r.low||p+1>r.high))continue;
-      let idx=rows.length-1;
-      while(idx>=0 && rows[idx].ms>start)idx--;
-      for(let i=Math.max(0,idx);i<rows.length&&rows[i].ms<=end;i++){
-        const {ms,b,a}=rows[i];
-        if(!b&&!a)continue;
-        const l=x(Math.max(ms,start)),rt=x(Math.min(rows[i+1]?.ms??end,end));
-        ctx.fillStyle=depthInk.hex[Math.min(255,Math.round(255*Math.sqrt((b+a)/scale)))];
-        ctx.fillRect(l,y(p)-dy*.48,Math.max(0,rt-l+.3),dy*.96);
-      }
-    }
+    depthFilter.history(bottom,top,start,end,dy,(p,from,to,color)=>{
+      const l=x(from);
+      ctx.fillStyle=color;ctx.fillRect(l,y(p)-dy*.48,Math.max(0,x(to)-l+.3),dy*.96);
+    });
   }
   for(let p=top;p>=bottom;p-=Math.max(1,Math.ceil(16/dy))){
     line(8,y(p),right,y(p),'#7d9db321');label(px(p),right+7,y(p)+4)
@@ -7552,12 +7744,18 @@ const recognition=(()=>{
         const px=Math.floor(x(f.ms/g.span));
         bins.set(px,f);
       }
-      for(const [px,f] of bins){
-        for(let i=0;i<f.levels.length;i++){
-          const q=f.levels[i];
-          if(!(q>0))continue;
-          c.fillStyle=depthInk.overlay[Math.min(255,Math.round(170*q/s.config.scanWall))];
-          c.fillRect(px,y(f.lo+i+.5),Math.max(1,g.width*500/g.span),Math.max(1,g.step/g.grid));
+      if(bins.size){
+        const half=g.bottom*g.grid/(2*g.step);
+        const {pixels,stride}=depthFilter.frames('overlay',[...bins.values()],Math.floor(g.centre-half),Math.ceil(g.centre+half),g.step/g.grid,s.config.scanWall);
+        let column=0;
+        for(const [px,f] of bins){
+          for(let i=0;i<f.levels.length;i++){
+            const shade=pixels[column*stride+i];
+            if(!shade)continue;
+            c.fillStyle=depthInk.overlay[shade];
+            c.fillRect(px,y(f.lo+i+.5),Math.max(1,g.width*500/g.span),Math.max(1,g.step/g.grid));
+          }
+          column++;
         }
       }
     }
@@ -9444,16 +9642,11 @@ const futuresDesk=(()=>{
     raster.width=count;raster.height=n;
     const ctx=raster.getContext('2d');
     const col=(f,j)=>f.levels[top-j-1-f.lo];
-    let peak=0;
-    for(const f of frames)for(let j=0;j<n;j++)peak=Math.max(peak,col(f,j)||0);
-    peak=Math.max(.001,peak);
-    const index=q=>Math.min(255,Math.round(275*Math.pow(q/peak,.71)));
+    const {pixels:shades,peak}=depthFilter.frames('map',frames,top-n,top,bottom/n);
     const pixels=ctx.createImageData(count,n),data=pixels.data;
     for(let i=0;i<count;i++){
-      const f=frames[i];
       for(let j=0;j<n;j++){
-        const size=col(f,j);
-        const rgb=depthInk.rgb[Number.isFinite(size)?index(size):0],idx=4*(j*count+i);
+        const rgb=depthInk.rgb[shades[i*n+n-1-j]],idx=4*(j*count+i);
         data[idx]=rgb[0];data[idx+1]=rgb[1];data[idx+2]=rgb[2];data[idx+3]=255;
       }
     }
@@ -9588,21 +9781,12 @@ function drawSyncHeat(g,hit){
   const dy=(h-20)/(top-bottom+1),y=p=>(top-p+.5)*dy,x=ms=>g.x(ms/g.span);
   const at=pt=>({p:Math.round(top+.5-pt.y/dy),ms:Math.floor((g.left+pt.x/g.width)*g.span)});
   syncView={at,g};
-  const scale=(live?6e8:85)*+$('strength').value;
   const start=Math.max(r.start||0,g.left*g.span),end=Math.min(r.time,g.right*g.span);
   c.save();c.beginPath();c.rect(0,0,edge,h-20);c.clip();
-  for(const [p,rows] of r.flow.depth){
-    if(p<bottom||p>top||live&&!archived&&(p<r.low||p+1>r.high))continue;
-    let i=rows.length-1;
-    while(i>0&&rows[i].ms>start)i--;
-    for(;i>=0&&i<rows.length&&rows[i].ms<=end;i++){
-      const row=rows[i],size=row.b+row.a;if(!size)continue;
-      const l=x(Math.max(start,row.ms)),right=x(Math.min(rows[i+1]?.ms??end,end));
-      if(right<=l)continue;
-      c.fillStyle=depthInk.hex[Math.min(255,Math.round(255*Math.sqrt(size/scale)))];
-      c.fillRect(l,y(p)-dy/2,right-l+.18,Math.max(1,dy*.97));
-    }
-  }
+  depthFilter.history(bottom,top,start,end,dy,(p,from,to,color)=>{
+    const l=x(from);
+    c.fillStyle=color;c.fillRect(l,y(p)-dy/2,x(to)-l+.18,Math.max(1,dy*.97));
+  });
   c.strokeStyle='#d5e6ff99';c.beginPath();
   const trades=r.trades.filter(t=>t.ms>=start&&t.ms<=end);
   for(const t of trades)c.lineTo(x(t.ms),y(t.price));c.stroke();
