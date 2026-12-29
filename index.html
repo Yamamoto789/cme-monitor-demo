@@ -782,7 +782,7 @@ body.unified.domOpen #layout{grid-template-columns:61px minmax(0,1fr) clamp(467p
   .unified #scanPanel #levelPanel{flex:auto}
 }
 @media(max-width:620px){
-  #instrument .brandMark,#terminalActions #sideButton,#terminalActions #reviewButton svg{display:none}
+  #instrument .brandMark,#terminalActions #reviewButton svg{display:none}
   #instrument #source{width:113px;font-size:12px}
   #instrument #coreLast{min-width:0;font-size:13px}
   #instrument #mode{font-size:10px}
@@ -811,6 +811,42 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
   #instrument #coreLast{grid-area:1/2}
 }
 
+/* Mobile chart and on-demand inspector */
+#mobilePanelBar{display:none}
+@media(max-width:1000px){
+  body.unified #terminalActions #sideButton{display:flex;min-width:34px;min-height:34px;justify-content:center;margin:0}
+  body.unified #scanPanel{display:flex;position:fixed;inset:auto 0 0;z-index:30;height:min(43vh,410px);height:min(43dvh,410px);padding:0 6px calc(6px + env(safe-area-inset-bottom));background:#0d1623;border-top:1px solid #344b66;box-shadow:0 -6px 20px #0005;overflow:auto;overscroll-behavior:contain}
+  body.unified.sideClosed #scanPanel{display:none}
+  #mobilePanelBar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:2;background:#0d1623;padding:4px 0}
+  #mobilePanelBar button{min-height:36px;padding:0 12px;color:#abc0da;border:0;background:none}
+  #mobilePanelBar [aria-pressed=true]{color:#83caff;background:#1a334c}
+  #mobileDismiss{margin-left:auto}
+  body.unified #scanPanel :is(#levelPanel,#nearBook){flex:none;overflow:visible}
+  #scanPanel.bookView #levelPanel,#scanPanel:not(.bookView) #nearBook{display:none}
+  body.unified #scanRail{flex-wrap:nowrap;padding:2px}
+  body.unified #scanRail button{min-height:32px;min-width:39px;padding:0 5px;font-size:11px}
+  body.unified #scanRail svg{display:none}
+  body.perpDesk.unified #fpInfo{flex-wrap:nowrap;overflow-x:auto;height:25px;min-height:25px}
+  body.perpDesk.unified #fpPanel #plotRow{height:var(--plot,53dvh);min-height:236px}
+  body.perpDesk #coreBar #toggleVp{order:0}
+}
+@media(max-width:620px){
+  body.unified #fpPanel #vpCanvas{width:60px}
+  #instrument{gap:3px}
+  #terminalActions #sideButton svg{display:none}
+  #terminalActions #sideButton::after{content:"面板"}
+}
+@media(max-width:360px){
+  #terminalBar{padding-inline:3px}
+  #instrument #source{width:105px;font-size:11px}
+  #instrument #coreLast{font-size:12px}
+  #terminalActions button{padding-inline:3px}
+}
+@media(min-width:621px) and (max-width:1000px) and (max-height:500px){
+  #terminalBar{flex-wrap:nowrap}
+  #terminalBar #derivBar{order:0;flex:1 1 0;border:0}
+  body.unified #scanPanel{inset:0 auto 0 0;height:auto;width:min(43vw,380px);border-right:1px solid #344b66}
+}
 </style>
 <main>
 <div id="terminalBar" hidden>
@@ -964,6 +1000,11 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <div class="layout" id="layout">
 <aside id="scanRail" hidden aria-label="主圖圖層"></aside>
 <aside id="scanPanel" hidden>
+<div id="mobilePanelBar">
+  <button id="mobileLevels" aria-controls="levelPanel" aria-pressed="true">價位與事件</button>
+  <button id="mobileBook" aria-controls="nearBook" aria-pressed="false">盤口</button>
+  <button id="mobileDismiss" aria-label="收合面板">收合 ⌄</button>
+</div>
 <section id="levelPanel">
 <div class="scanHead"><span>關鍵價位</span><button id="holdLevel" aria-pressed="false">固定</button></div>
 <select id="levelList" aria-label="選取關鍵價位"></select>
@@ -2584,7 +2625,7 @@ function liveRight(now,first,edge,width,span){
 }
 function fpLayout(w,h){
   const span=+$('span').value, start=fp.history?.start??(r.start||0), first=Math.floor(start/span);
-  const now=Math.floor(r.time/span), edge=w-(live?84:73);
+  const now=Math.floor(r.time/span), edge=w-(live?(r.continuous&&w<520?68:84):73);
   const target=live?151:125;
   const fitDays=span===DAY&&now-first>=5;
   const initial=fitDays?Math.max(5,Math.min(50,edge/(now-first+1))):edge/Math.max(2,Math.round(edge/target));
@@ -4260,7 +4301,7 @@ function saveDesk(){
   clearTimeout(workspace.pending);
   if(!workspace.key)return;
   const notes=workspace.notes;
-  const payload={controls:snapshotControls(),sync:!$('heatSync').hidden,panes:panes.map(([,id])=>!$(id).hidden),
+  const payload={controls:snapshotControls(),sync:!$('heatSync').hidden,panes:panes.map(([,id])=>id==='vpCanvas'?terminalUI.savedVp():!$(id).hidden),
     items:notes?.items||[],range:notes?.range??null,anchor:notes?.anchor??null,
     wide:$('layout').classList.contains('wide'),mode};
   try{
@@ -7221,7 +7262,7 @@ const recognition=(()=>{
   function render(){if(state&&stocked){state.cache=null;paintFootprint()}}
   function setLevel(l,fixed=true){
     if(!l)fixed=false;
-    if(fixed&&on())terminalUI.setSide(false);
+    if(fixed&&on()&&innerWidth>1000)terminalUI.setSide(false);
     state.selected=l&&fixed&&l.id!=='自訂'?{...l,at:state.cache?.end??state.d.book.time}:l;state.fixed=fixed;
     $('holdLevel').textContent=fixed?'取消固定':'固定';
     $('holdLevel').setAttribute('aria-pressed',fixed);
@@ -8685,7 +8726,7 @@ const smartDOM=(()=>{
   function toggle(show){
     document.body.classList.toggle('domOpen',show);
     $('domPanel').hidden=!show;$('domLaunch').setAttribute('aria-expanded',show);
-    anchor=true;privileges();if(show){paint(true);if(innerWidth<=1000)$('domPanel').scrollIntoView({block:'nearest'})}
+    anchor=true;privileges();if(show){paint(true)}
   }
   function trade(d,t){
     if(book!==d||t.id<=tape.id)return;
@@ -8823,9 +8864,50 @@ const smartDOM=(()=>{
 const terminalUI=(()=>{
   const slots=[],body=document.body;
   const menus=['reviewMenu','feedMenu','auditMenu','drawMenu'];
+  const buttonFor=(id)=>$(id.replace('Menu','Button'));
   const menuObserver=new ResizeObserver(reposition);
   const side=$('sideButton');
-  let folded=false;
+  const narrow=matchMedia('(max-width: 1000px)');
+  let folded=false,desktopVp=null;
+  // Workspace saves can run while the compact layout temporarily hides VRVP.
+  const savedVp=()=>desktopVp??!vpCanvas.hidden;
+  function restoreProfile(){
+    if(desktopVp===null)return;
+    paneToggle('toggleVp',vpCanvas,desktopVp);
+    desktopVp=null;
+  }
+  function layout(){
+    if(!slots.length)return;
+    if(narrow.matches){
+      desktopVp=savedVp();
+      paneToggle('toggleVp',vpCanvas,false);
+    }else restoreProfile();
+    setSide(narrow.matches||(folded&&!body.classList.contains('domOpen')));
+  }
+  narrow.addEventListener('change',layout);
+  function showBook(book){
+    $('scanPanel').classList.toggle('bookView',book);
+    $('mobileBook').setAttribute('aria-pressed',String(book));
+    $('mobileLevels').setAttribute('aria-pressed',String(!book));
+    $('scanPanel').scrollTop=0;
+  }
+  function selectTab(book){
+    if(body.classList.contains('domOpen'))$('domBack').click();
+    showBook(book);
+  }
+  $('mobileLevels').onclick=()=>selectTab(false);
+  $('mobileBook').onclick=()=>selectTab(true);
+  $('domBack').addEventListener('click',()=>showBook(false));
+  $('domLaunch').addEventListener('click',()=>showBook(true));
+  function dismiss(){
+    setSide(true);
+    side.focus({preventScroll:true});
+  }
+  $('mobileDismiss').onclick=dismiss;
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.defaultPrevented&&narrow.matches&&$('scanPanel').getClientRects().length&&
+       !document.querySelector(':popover-open,dialog[open]'))dismiss();
+  });
   try{folded=localStorage.getItem('cme-monitor.side')==='closed'}catch{}
   function move(id,into,before){
     const el=$(id),slot=document.createComment(id);
@@ -8833,10 +8915,10 @@ const terminalUI=(()=>{
   }
   function setSide(hide,save=false){
     body.classList.toggle('sideClosed',hide);
-    side.setAttribute('aria-expanded',!hide);
-    side.title=hide?'展開右側面板':'收合右側面板';
+    side.setAttribute('aria-expanded',String(!hide));
+    side.title=narrow.matches?(hide?'展開價位與盤口':'收合面板'):(hide?'展開右側面板':'收合右側面板');
     side.setAttribute('aria-label',side.title);
-    if(save){
+    if(save&&!narrow.matches){
       folded=hide;
       try{localStorage.setItem('cme-monitor.side',hide?'closed':'open')}catch{}
     }
@@ -8851,15 +8933,15 @@ const terminalUI=(()=>{
   function reposition(){
     for(const id of menus){
       const menu=$(id);
-      if(menu.matches(':popover-open'))position(menu,$(id.replace('Menu','Button')));
+      if(menu.matches(':popover-open'))position(menu,buttonFor(id));
     }
   }
   for(const id of menus){
-    const menu=$(id),trigger=$(id.replace('Menu','Button'));
+    const menu=$(id),trigger=buttonFor(id);
     trigger.setAttribute('aria-controls',id);
     menu.addEventListener('toggle',()=>{
       const open=menu.matches(':popover-open');
-      trigger.setAttribute('aria-expanded',open);
+      trigger.setAttribute('aria-expanded',String(open));
       if(open)position(menu,trigger);
     });
     menuObserver.observe(menu);
@@ -8884,12 +8966,14 @@ const terminalUI=(()=>{
     $('levelHistory').open=false;
     $('source').querySelector('[value=continuous]').label='BTCUSDT 永續';
     $('source').title='Binance BTCUSDT 永續 · 近 30 日與即時行情';
-    setSide(folded&&!body.classList.contains('domOpen'));
+    showBook(body.classList.contains('domOpen'));
+    layout();
   }
   function close(){
     if(!slots.length)return;
     for(const id of menus)if($(id).matches(':popover-open'))$(id).hidePopover();
     for(const {el,slot} of slots.reverse())slot.replaceWith(el);
+    restoreProfile();
     slots.length=0;
     $('source').querySelector('[value=continuous]').removeAttribute('label');
     $('source').removeAttribute('title');
@@ -8913,9 +8997,8 @@ const terminalUI=(()=>{
     trigger.classList.toggle('pending',!$('monthMore').hidden);
     trigger.title=[$('liveState').textContent,$('monthState').textContent].filter(Boolean).join(' · ');
   }
-  return {open,close,status,setSide};
+  return {open,close,status,setSide,savedVp};
 })();
-
 // BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
 function liquidationPrint(a,symbol='BTCUSDT'){
   const o=a?.o;
@@ -8945,7 +9028,8 @@ const futuresDesk=(()=>{
     try{localStorage.setItem('cme-monitor.panes',JSON.stringify({closed,height:preferred,solo}))}catch{}
   }
   function paneBounds(){
-    const total=innerWidth>1000?Math.floor(innerHeight-$('plotRow').getBoundingClientRect().top-scrollY-9):Math.max(380,Math.round(innerHeight*.53))+93;
+    const available=Math.floor(innerHeight-$('plotRow').getBoundingClientRect().top-scrollY-9);
+    const total=innerWidth>1000?available:Math.max(330,Math.min(900,available));
     const cvd=!cvdCanvas.hidden;
     const min=cvd?83:45,max=Math.max(min,Math.min(300,total-236,Math.floor(total*.46)));
     const initial=Math.min(130,Math.max(89,Math.round(total*.17)));
