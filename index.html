@@ -1109,7 +1109,6 @@ body.unified #coreBar #ladderToggle[aria-pressed=true]{color:#67e6ca;background:
 <button class="perpStudy" popovertarget="heatPrefs">熱圖調校 ▾</button>
 <label>VRVP<select id="vpStyle"><option value="split">主賣 × 主買</option><option value="volume">總量</option><option value="delta">Delta</option></select></label>
 <label>價值區<select id="vaPct"><option>68</option><option selected>70</option><option>80</option><option>90</option></select>%</label>
-<label>CVD<select id="cvdStyle"><option value="bars">K 線</option><option value="line">收盤線</option></select></label>
 <label class="perpStudy">累計起點<select id="cvdBase"><option value="all">資料起點</option><option value="view">可視區間</option><option value="day">每日 UTC 00:00</option></select></label>
 <label class="perpStudy">比例<select id="cvdScale"><option value="fit">貼合</option><option value="zero">包含零軸</option><option value="sym">零軸對稱</option></select></label>
 <label class="perpStudy"><input id="cvdSplit" type="checkbox">主買／主賣分線</label>
@@ -1192,7 +1191,7 @@ body.unified #coreBar #ladderToggle[aria-pressed=true]{color:#67e6ca;background:
 <div id="comparePane" hidden>
 <div class="spread tools"><div class="row"><select id="compareSymbol" aria-label="副圖商品"><option value="same">同商品</option><option value="eth">ETHUSDT 永續 · Binance 即時</option></select><select id="compareSpan" aria-label="副圖週期"></select><small id="compareStatus"></small></div><span class="num blue" id="compareInfo"></span></div>
 <canvas id="compareChart" aria-label="同時間軸的第二張 K 線圖"></canvas></div>
-<canvas id="cvdCanvas" aria-label="從取樣起點逐筆累積的 Delta K 線"></canvas>
+<canvas id="cvdCanvas" aria-label="累積成交量差（CVD）折線"></canvas>
 <canvas hidden id="derivChart" aria-label="未平倉量、OI 變化及歷史資金費率"></canvas>
 <canvas id="histCanvas" aria-label="各根成交量與 Delta 柱狀圖"></canvas>
 <div class="hint spread"><span id="studyHover">滾輪縮放時間　·　拖曳平移　·　右軸縮放價格　·　雙擊重設</span><span id="fpHint"></span></div></div>
@@ -1327,7 +1326,7 @@ body.unified #coreBar #ladderToggle[aria-pressed=true]{color:#67e6ca;background:
 <p><strong>掛單牆</strong>　淺藍色為買牆，粉色為賣牆。橫向光帶和虛線標示即時牆價，掛量越大顏色越亮。實線只涵蓋連續觀測到的時段。按 1 USDT 分組，左側數字為該區間同一側的即時掛量（BTC），右軸標示區間下緣。點數字、色帶或價格可看價格範圍及持續時間。最多顯示掛量最大的五面牆。回放時隱藏即時牆價。</p>
 <p><strong>資料來源</strong>　RT 表示該串流正在接收即時資料。Binance 成交與深度各以 3 秒內的最新資料判定，回放時標為非 RT。dxFeed Demo 只顯示實際收到的摘要或延遲成交，未接入 CME 即時 MBO。</p>
 <p><strong>繪圖與 FRVP</strong>　從「繪圖」挑工具，在主圖拖曳。量尺顯示價差、漲跌幅和經過時間。拖動端點可改斜率，Esc 取消，Delete 刪除。FRVP 以選取的首尾 K 線為界，每 1 USDT 累加成交並顯示 POC、VAH、VAL。紫色區間保留原時間，VRVP 獨立跟隨畫面。資料未齊時不估算，近期短區間會自動補數，較長區間請從「資料」載入可視逐筆。</p>
-<p><strong>永續 CVD</strong>　主動買量減主動賣量累計。從「參數」選資料起點、可視首根或每日 UTC 零點，也可從當前行情時間歸零。淨值單位為 mBTC。分線分別累計主動買量與主動賣量（BTC）。只有 K 線總量時畫收盤線。副圖的設定不改變識別用的原始數列。</p>
+<p><strong>永續 CVD</strong>　主動買量減主動賣量累計。從「參數」選資料起點、可視首根或每日 UTC 零點，也可從當前行情時間歸零。淨值單位為 mBTC。分線分別累計主動買量與主動賣量（BTC）。折線連接各時段的累積值，缺資料或跨歸零點時斷開。副圖的設定不改變識別用的原始數列。</p>
 <p><strong>掛單牆減量判讀</strong>　只對淨減的牆顯示估計原因。以深度更新的交易時間切分，將每一檔減量與同價、對向主動成交配對，最多配到該檔減量。「疑吃」表示減量可由成交解釋，「疑撤」表示找不到相符成交，「混合」表示部分配對，「待核」表示資料不足。點標籤看累計消耗、未配對減量與增掛。牆降到門檻以下時，事件欄保留最後一次取樣區間的判讀約一分鐘。無法識別個別委託。</p>
 <p><strong>5s 掛量變化</strong>　比較同一側、同一價格區間的最新掛量與 5 秒前的掛量（BTC）。以當時最近一筆深度快照為準。綠色加號表示增加，紅色減號表示減少，0.000 表示持平。資料不足或觀測中斷時顯示「—」。減少可能來自成交、撤單或移價。</p>
 <p><strong>自動判定</strong>　昨日與上週按 UTC 計，週一為週首。波段高低點須由左右各兩根已收盤 K 線確認。假突破為越過前 8 根高低點後收回，背離為創新高或新低但 CVD 未跟隨，吸收候選為量能達均量、主動方向與收盤位置相反，且達 Delta 門檻。大單按聚合成交計，掛單牆須連續達標至少 3 秒。這些都是規則標記，無法辨識個別委託。自訂價位、門檻和固定的價位只在本次看盤有效。</p>
@@ -4175,8 +4174,8 @@ function drawCvd(g,hit,buy,sell){
   const split=r.continuous&&$('cvdSplit').checked,scale=r.continuous?$('cvdScale').value:'fit';
   const bars=r.continuous?cvdView(g):g.visible.map(b=>layers.series.get(b.m)).filter(Boolean);
   const at=layers.hover?.m??hit?.m,bar=at==null?bars.at(-1):bars.find(b=>b.m===at);
-  let high=bars.length?Math.max(...bars.map(b=>split?Math.max(b.buy,b.sell):b.high)):0;
-  let low=bars.length?Math.min(...bars.map(b=>split?Math.min(b.buy,b.sell):b.low)):0;
+  let high=bars.length?Math.max(...bars.map(b=>split?Math.max(b.buy,b.sell):b.close)):0;
+  let low=bars.length?Math.min(...bars.map(b=>split?Math.min(b.buy,b.sell):b.close)):0;
   if(scale==='sym'){high=Math.max(Math.abs(high),Math.abs(low));low=-high}
   if(scale==='zero'){high=Math.max(high,0);low=Math.min(low,0)}
   if(r.continuous){
@@ -4206,7 +4205,7 @@ function drawCvd(g,hit,buy,sell){
         c.beginPath();c.arc(x,cy,1.7,0,2*Math.PI);c.fill();prev=b;
       }
     }
-  }else if(coreMode()&&($('cvdStyle').value==='line'||bars.some(b=>b.pending))){
+  }else{
     let prev=null;
     for(const b of bars){
       const x=g.x(b.m+.5),cy=y(b.close);
@@ -4216,11 +4215,6 @@ function drawCvd(g,hit,buy,sell){
       }
       c.beginPath();c.arc(x,cy,h<67?1.7:2.7,0,Math.PI*2);c.fill();prev=b;
     }
-  }else for(const b of bars){
-    const x=g.x(b.m+.5),body=Math.min(18,g.width*.34);
-    c.fillStyle=b.close>b.open?buy:b.close<b.open?sell:'#aabbd3';
-    c.fillRect(x-1,y(b.high),2,Math.max(1,y(b.low)-y(b.high)));
-    c.fillRect(x-body/2,Math.min(y(b.open),y(b.close)),body,Math.max(2,Math.abs(y(b.open)-y(b.close))));
   }
   if(!coreMode())paintDivergence(c,g,y,buy,sell);
   if(at!=null){
@@ -4567,7 +4561,7 @@ for(const canvas of [hist,compare]){
 
 // Only preferences and user geometry are persisted. Never restore a connection.
 const workspace={key:null,pending:null};
-const settingIds=['iceOn','stopOn','sweepOn','iceQty','iceRefills','stopLevels','sweepLevels','vpStyle','vaPct','cvdStyle','priceGroup','speedAlert','depthAlert','tradeAlert','span','view','ratio','min','stack','fpFont','fpColors','fpVolume','fpPOC','fpImb','fpOHLC',
+const settingIds=['iceOn','stopOn','sweepOn','iceQty','iceRefills','stopLevels','sweepLevels','vpStyle','vaPct','priceGroup','speedAlert','depthAlert','tradeAlert','span','view','ratio','min','stack','fpFont','fpColors','fpVolume','fpPOC','fpImb','fpOHLC',
   'studySide','bigMin','volumeMin','deltaMin','showBig','showHits','showZones','onlyImb','onlyOpen',
   'euStart','usStart','compareSpan','sigma','markD','markA','markI','markB','look','filter','tapeMode','signal','wall','range','strength','bubble','cols','window',...filters];
 const panes=[['toggleHist','histCanvas'],['toggleVp','vpCanvas'],['toggleCvd','cvdCanvas'],['toggleCompare','comparePane']];
