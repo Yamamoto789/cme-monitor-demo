@@ -880,6 +880,27 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
   #terminalBar #derivBar{order:0;flex:1 1 0;border:0}
   body.unified #scanPanel{inset:0 auto 0 0;height:auto;width:min(43vw,380px);border-right:1px solid #344b66}
 }
+/* Price ladder and depth navigation */
+body:not(.unified) :is(#ladderToggle,#ladderChart){display:none}
+body.unified #coreBar #ladderToggle{color:#a7c9eb;background:#152237;padding:4px 6px;font:600 11px var(--mono)}
+body.unified #coreBar #ladderToggle[aria-pressed=true]{color:#67e6ca;background:#123431}
+#ladderChart{height:100%;flex:0 0 auto;width:clamp(117px,9vw,148px);contain:size;border-left:1px solid #27384c;cursor:crosshair;min-height:0}
+#heatNav{display:flex;align-items:center;gap:4px;padding:3px 7px;border-top:1px solid var(--edge);background:#0f1928;color:#91adc8;font:11px var(--mono)}
+#heatNav button{padding:3px 7px;font-size:12px;min-width:29px;color:#b5cee6;background:#18273a;border:1px solid #2c415a}
+#heatNav button:disabled{opacity:.45}
+#depthStatus{margin-right:auto;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#liquidity #liqMap{touch-action:none}
+@media(max-width:1000px){
+  body.unified #coreBar #ladderToggle{order:-1;min-height:28px}
+  body.unified #coreBar #mapToggle{order:-2}
+  #ladderChart{width:clamp(90px,25vw,117px)}
+  #heatNav button{min-height:30px;min-width:35px}
+}
+@media(max-width:600px){
+  #heatNav{font-size:10px}
+  #liquidity #mapRead{min-height:32px;line-height:14px}
+}
+#historyHour{max-width:98px;font:11px var(--mono);padding:3px 4px}
 </style>
 <main>
 <div id="terminalBar" hidden>
@@ -1076,13 +1097,14 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <section id="liquidity" hidden>
 <div class="tools"><b>BTCUSDT　熱圖</b><button id="mapBack">‹ 主圖</button><span id="mapState"></span>
 <button popovertarget="heatPrefs" id="liqKey" class="depthKey" title="熱圖調校 · 顏色表示掛量" aria-label="熱圖調校">掛量低<i aria-hidden="true"></i>高</button>
-<select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option></select>
-<select id="mapRange" aria-label="熱圖價格範圍"><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
+<select id="mapSpan" aria-label="熱圖時間範圍"><option value="60000">1 分</option><option value="300000" selected>5 分</option><option value="600000">10 分</option><option value="900000">15 分</option><option value="1800000">30 分</option><option value="3600000">1 小時</option></select>
+<select id="mapRange" aria-label="熱圖價格範圍"><option value="1">±1</option><option value="2">±2</option><option value="5">±5</option><option value="10">±10</option><option value="20">±20</option><option value="50" selected>±50</option><option value="100">±100</option></select>
 <select id="mapMin" aria-label="成交氣泡門檻"><option value="0">全部成交</option><option value="0.1">≥ 0.1 BTC</option><option value="1">≥ 1 BTC</option><option value="10">≥ 10 BTC</option></select></div>
-<div id="mapRead"></div><canvas id="liqMap" aria-label="即時掛單量熱圖、成交氣泡、強平標記和右側深度分佈"></canvas></section>
+<div id="heatNav"><select id="historyHour" aria-label="歷史時段" hidden><option value="0">最新</option></select><span id="depthStatus"></span><button id="heatOut" aria-label="縮小熱圖價格範圍的顯示比例">−</button><button id="heatIn" aria-label="放大熱圖價格">＋</button><button id="heatReset">重設</button></div>
+<div id="mapRead"></div><canvas id="liqMap" title="滾輪或拖曳右側價格軸縮放，Shift 滾輪調時間。雙指上下調價格、左右調時間。" aria-label="即時掛單量熱圖、成交氣泡、強平標記和右側深度分佈"></canvas></section>
 <div class="left">
 <section>
-<div id="coreBar" class="tools coreOnly"><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="drawButton" popovertarget="drawMenu">繪圖 ▾</button><button id="coreSettings" aria-expanded="false">參數</button></div>
+<div id="coreBar" class="tools coreOnly"><button id="ladderToggle" aria-pressed="false" aria-controls="ladderChart" title="右側即時買賣盤 · 點選價位可標記主圖">DOM</button><strong id="chartType">Footprint</strong><span id="scanTrend" hidden></span><span id="coreControls" style="display:contents"></span><button id="drawButton" popovertarget="drawMenu">繪圖 ▾</button><button id="coreSettings" aria-expanded="false">參數</button></div>
 <div class="tools coreOnly" id="corePrefs" hidden>
 <button class="perpStudy" popovertarget="heatPrefs">熱圖調校 ▾</button>
 <label>VRVP<select id="vpStyle"><option value="split">主賣 × 主買</option><option value="volume">總量</option><option value="delta">Delta</option></select></label>
@@ -1157,6 +1179,7 @@ body:not(.perpDesk) #drawButton,body:not(.perpDesk) #corePrefs .perpStudy{displa
 <div id="rangeBar" hidden><span id="rangeInfo"></span><button id="clearRange">回到可視區間 ×</button></div>
 <div id="fpInfo" class="num"></div>
 <div id="plotRow"><canvas id="fpChart" aria-label="成交足跡主圖，左側主動賣，右側主動買。方向鍵平移，加減鍵縮放時間，Home 回到最新" tabindex="0"></canvas>
+<canvas id="ladderChart" hidden aria-label="即時委託簿，紅色賣盤、綠色買盤，數量單位 BTC"></canvas>
 <canvas id="vpCanvas" aria-label="側邊成交量分佈與七成價值區"></canvas>
 <canvas id="cursorPlane" aria-hidden="true"></canvas>
 <div id="plotNav" hidden>
@@ -7799,7 +7822,7 @@ const recognition=(()=>{
       c.globalAlpha=.13;c.fillRect(left,cy-height,edge-left,height*2);c.globalAlpha=1;
     }
     if(enabled('walls')){
-      const frames=d.frames;
+      const frames=depthHistory.frames(d);
       const bins=new Map();
       for(const f of frames){
         if(f.ms<g.bounds[0]||f.ms>a.end)continue;
@@ -8972,6 +8995,256 @@ const pastDepth=(()=>{
 
 // USD-M depth analysis. Never read credentials in this document.
 // The launcher substitutes only a deadline in a private local copy.
+// Generated from replay/src/depth-history.ts by "npm run build". Do not edit.
+// Only sampled BTCUSDT USD-M price rows enter this cache. No live session,
+// order identities or wall counters are restored across a reconnect.
+const depthHistory=(()=>{
+  const HOUR=3600000,bytes=1032,store='btc-usdm-v1';
+  const server=document.querySelector('meta[name="depth-history"]')?.getAttribute('content')==='v1';
+  let db=null,desk=null,generation=0,request=0;
+  let samples=[],saved=-1,cleaned=0,loading=false,error=false,remote=false,failed=false;
+  let controller,span=600000;
+  let merged=[],latest,first;
+  const hour=$('historyHour');
+  let archive=null,page=0;
+  if(server){
+    hour.hidden=false;
+    for(let i=1;i<24;i++)hour.add(new Option('前 '+(i+1)+'–'+i+' 小時',String(i)));
+  }
+  hour.onchange=async()=>{
+    const id=++page;
+    archive=null;
+    $('mapState').hidden=!!+hour.value;
+    if(+hour.value&&server){
+      const end=Date.now()-HOUR*Number(hour.value);
+      archive=[];$('mapSpan').value=String(HOUR);
+      futuresDesk.heat();$('depthStatus').textContent='讀取中…';
+      try{
+        const rows=await fetchRows(end-HOUR,end,AbortSignal.timeout(8000));
+        if(id!==page)return;
+        archive=rows;
+        $('depthStatus').textContent=rows.length?'歷史 · '+rows.length+' 筆':'沒有快照';
+      }catch{if(id!==page)return;$('depthStatus').textContent='讀取失敗'}
+    }else{status();ensure(+$('mapSpan').value)}
+    futuresDesk.heat();
+  };
+  function status(){
+    if(archive)return;
+    const el=$('depthStatus');
+    el.textContent=loading?'載入深度…':(remote?'服務＋':'')+(error?'記憶體':'本機')+(failed?' · 服務離線':'')+
+      (samples.length?' · '+samples.length+' 筆':'');
+    el.title='BTCUSDT 永續 · 歷史深度每秒最多一筆，未觀測期間留白。'+(server?'Rust 歷史服務已配置。':'此頁僅使用本機快取。');
+  }
+  function connect(){
+    return new Promise((ok,bad)=>{
+      const req=indexedDB.open('CME-depth-history',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore(store);
+      req.onsuccess=()=>ok(req.result);
+      req.onerror=()=>bad(req.error);
+    });
+  }
+  function valid(f,from,to){
+    if(!f||!Number.isSafeInteger(f.ms)||f.ms<from||f.ms>=to||!(f.bestBid>0&&f.bestAsk>f.bestBid)||
+       !Number.isFinite(f.mid)||f.mid!==(f.bestBid+f.bestAsk)/2||f.lo!==Math.floor(f.mid)-125||
+       !(f.levels instanceof Float32Array)||f.levels.length!==251)return false;
+    return f.levels.every(q=>Number.isNaN(q)||Number.isFinite(q)&&q>=0);
+  }
+  async function fetchRows(from,to,signal){
+    const res=await fetch('/api/depth?from='+from+'&to='+to,{credentials:'omit',cache:'no-store',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])});
+    if(!res.ok||!res.headers.get('Content-Type')?.startsWith('application/octet-stream')||
+       Number(res.headers.get('Content-Length'))>3601*bytes)throw Error('歷史服務無效');
+    const buf=await res.arrayBuffer(),view=new DataView(buf),rows=[];
+    if(buf.byteLength%bytes||buf.byteLength>3601*bytes)throw Error('快照長度無效');
+    for(let i=0;i<buf.byteLength;i+=bytes){
+      const bestBid=view.getFloat64(i+8,true),bestAsk=view.getFloat64(i+16,true);
+      const f={ms:view.getFloat64(i,true),bestBid,bestAsk,mid:(bestBid+bestAsk)/2,lo:view.getInt32(i+24,true),
+        levels:new Float32Array(buf,i+28,251)};
+      if(!valid(f,from,to)||f.ms<=(rows.at(-1)?.ms??0))throw Error('快照無效');
+      rows.push(f);
+    }
+    return rows;
+  }
+  function redraw(){
+    latest=first=undefined;merged=[];status();
+    if(desk&&stocked){requestPlot(true);futuresDesk.heat()}
+  }
+  async function load(duration){
+    const job=++request,end=Date.now()+1,start=end-duration;
+    span=duration;loading=true;status();
+    controller?.abort();controller=new AbortController();
+    const map=new Map();
+    function include(rows){
+      if(job!==request)return;
+      for(const f of [...rows,...samples]){
+        const sec=Math.floor(f.ms/1000);
+        if(!map.has(sec)||map.get(sec).ms<f.ms)map.set(sec,f);
+      }
+      samples=[...map.values()].sort((a,b)=>a.ms-b.ms);redraw();
+    }
+    const local=async()=>{
+      if(!db)return;
+      try{
+        const records=await query(db.transaction(store).objectStore(store)
+          .getAll(IDBKeyRange.bound(Math.floor(start/1000),Math.floor(end/1000)),3601));
+        include(records.filter(f=>valid(f,start,end)));
+      }catch{if(job===request)error=true}
+    };
+    const service=async()=>{
+      if(!server)return;
+      try{
+        const rows=await fetchRows(start,end,controller.signal);
+        if(job===request){failed=false;remote=rows.length>0;include(rows)}
+      }catch{if(job===request){remote=false;failed=true}}
+    };
+    await Promise.all([local(),service()]);
+    if(job===request){loading=false;redraw()}
+  }
+  // Lifting a suspended tab can reveal a gap even if its WebSocket reconnects.
+  let hiddenAt=0;
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){hiddenAt=Date.now();return}
+    if(server&&desk&&hiddenAt&&Date.now()-hiddenAt>3000)void load(span);
+    hiddenAt=0;
+  });
+  function ensure(ms){if(desk&&ms>span)void load(HOUR)}
+  async function open(d){
+    close();desk=d;const id=generation;
+    error=failed=remote=false;saved=-1;cleaned=0;loading=true;status();
+    try{
+      const storage=await connect();
+      if(id!==generation){storage.close();return}
+      db=storage;
+      storage.onversionchange=()=>{storage.close();if(db===storage){db=null;error=true;status()}};
+      purge(Date.now());
+    }catch{if(id===generation)error=true}
+    if(id===generation)void load(+$('mapSpan').value>600000?HOUR:600000);
+  }
+  function purge(now){
+    if(!db||now-cleaned<60000)return;
+    cleaned=now;
+    const s=db.transaction(store,'readwrite').objectStore(store);
+    s.delete(IDBKeyRange.upperBound(Math.floor((now-HOUR)/1000),true));
+    s.delete(IDBKeyRange.lowerBound(Math.floor((now+15000)/1000),true));
+  }
+  function record(d,f){
+    if(d!==desk)return;
+    const sec=Math.floor(f.ms/1000);
+    if(sec===saved)return;
+    saved=sec;
+    const {ms,mid,lo,levels,bestBid,bestAsk}=f;
+    const item={ms,mid,lo,levels,bestBid,bestAsk};
+    // Keep the hour behind the ten-minute real-time ring, even when writes fail.
+    samples.push(item);
+    while(samples.length&&samples[0].ms<ms-HOUR)samples.shift();
+    if(samples.length===1||sec%10===0)status();
+    if(!db||error)return;
+    try{
+      purge(Date.now());
+      const tx=db.transaction(store,'readwrite'),id=generation;
+      tx.onabort=()=>{if(generation===id){error=true;status()}};
+      tx.objectStore(store).put(item,sec);
+    }catch{error=true;status()}
+  }
+  function close(){
+    page++;hiddenAt=0;archive=null;hour.value='0';$('mapState').hidden=false;
+    generation++;request++;controller?.abort();db?.close();db=desk=null;
+    span=600000;samples=[];latest=first=undefined;merged=[];
+  }
+  // Live samples supersede cached observations, including during initial async hydration.
+  function frames(d){
+    if(d!==desk||!samples.length)return d.frames;
+    const tail=d.frames.at(-1),head=d.frames[0];
+    if(!head)return samples;
+    if(latest!==tail||first!==head){
+      first=head;latest=tail;
+      merged=[];
+      let i=0;
+      for(const f of d.frames){
+        const previous=merged.at(-1);
+        while(i<samples.length&&samples[i].ms<f.ms){
+          const old=samples[i++];
+          if(old.ms>=tail.ms-HOUR&&(!previous||old.ms-previous.ms>400)&&f.ms-old.ms>400)merged.push(old);
+        }
+        merged.push(f);
+      }
+    }
+    return merged;
+  }
+  return {open,close,ensure,record,frames,get archive(){return archive}};
+})();
+// Generated from replay/src/inline-dom.ts by "npm run build". Do not edit.
+// Read the same already-sorted top ten levels as Smart DOM. Never substitute
+// stored heat samples for a current bid, ask or selectable price.
+const inlineDOM=(()=>{
+  const canvas=$('ladderChart'),button=$('ladderToggle'),wide=matchMedia('(min-width:1101px)');
+  const key=()=>'cme-monitor.ladder.'+(wide.matches?'wide':'narrow');
+  let active=false,last=0,stamp=0,book=null;
+  const hits=[];
+  function paint(force=false){
+    if(!active||canvas.hidden||document.hidden||!canvas.clientWidth)return;
+    const now=Date.now();
+    if(!force&&now-last<160)return;
+    last=now;hits.length=0;
+    const {c,w,h,label}=layerCanvas(canvas);
+    const small=w<112,px=small?9:11,margin=small?3:6;
+    const header=23,spread=23,rows=Math.min(10,Math.max(1,Math.floor((h-header-spread)/30)));
+    const step=Math.min(27,Math.floor((h-header-spread)/(2*rows)));
+    const center=header+rows*step,up='#56e2bd',down='#ff829c';
+    c.fillStyle='#0a1421';c.fillRect(0,0,w,h);
+    label('DOM',margin,12,'#a6c2e2','left',10);
+    label('BTC',w-margin,12,'#7790aa','right',10);
+    if(!book||now-stamp>3000){
+      label('等待深度',w/2,h/2,'#9bacbf','center',10);
+      return;
+    }
+    const bids=[...book.B.seen].slice(0,rows),asks=[...book.A.seen].slice(0,rows);
+    if(!bids.length||!asks.length)return;
+    const max=Math.max(1,...bids.map(a=>a[1].q),...asks.map(a=>a[1].q));
+    for(const side of [asks,bids]){
+      const buy=side===bids,color=buy?up:down;
+      side.forEach(([p,{q}],i)=>{
+        const y=buy?center+spread+i*step:center-(i+1)*step;
+        if(!i){c.fillStyle=color+'14';c.fillRect(0,y,w,step-1)}
+        const bar=(w-2)*Math.sqrt(q/max);
+        c.fillStyle=color+'38';c.fillRect(w-bar,y,bar,step-1);
+        if(!i){c.fillStyle=color;c.fillRect(0,y,2,step-1)}
+        label(p.toFixed(1),margin,y+step/2,!i?color:'#c0cfe0','left',px,w*.53-margin-1);
+        label((q/1e8).toFixed(3),w-margin,y+step/2,color,'right',px,w*.47-margin-1);
+        hits.push({y,h:step,p});
+      });
+    }
+    c.fillStyle='#19293b';c.fillRect(0,center,w,spread);
+    label('價差',margin,center+spread/2,'#a5bbcf','left',10);
+    label((asks[0][0]-bids[0][0]).toFixed(1),w-margin,center+spread/2,'#ffda8c','right',11);
+  }
+  function update(next,ms=0){
+    if(!book&&!next)return;
+    book=next;stamp=ms;paint(!next);
+  }
+  function set(show){
+    canvas.hidden=!show;button.setAttribute('aria-pressed',String(show));
+    if(active){paint(true);if(stocked)requestPlot(true)}
+  }
+  function restore(){
+    if(!active)return;
+    let v=null;try{v=localStorage.getItem(key())}catch{}
+    set(v===null?wide.matches:v==='1');
+  }
+  button.onclick=()=>{const show=!!canvas.hidden;set(show);try{localStorage.setItem(key(),show?'1':'0')}catch{}};
+  canvas.onclick=e=>{
+    if(!book||Date.now()-stamp>3000)return;
+    const row=hits.find(t=>e.offsetY>=t.y&&e.offsetY<t.y+t.h);
+    if(row)recognition.pinDOM(row.p);
+  };
+  wide.addEventListener('change',restore);
+  new ResizeObserver(()=>paint(true)).observe(canvas);
+  document.addEventListener('visibilitychange',()=>paint(true));
+  function open(){active=true;restore()}
+  function close(){active=false;book=null;hits.length=0;canvas.hidden=true}
+  return {open,close,update};
+})();
+
 const smartDOM=(()=>{
   const deadline=0; /* LOCAL_DOM_DEADLINE */
   const local=()=>location.protocol==='file:'&&Date.now()<deadline;
@@ -8990,7 +9263,7 @@ const smartDOM=(()=>{
   }
   function clear(){
     domFlow.clear();
-    depth=null;previous=null;changes=[];stamp=0;anchor=true;updated=0;
+    depth=null;previous=null;changes=[];stamp=0;anchor=true;updated=0;inlineDOM.update(null);
     $('domRows').replaceChildren();$('domTotals').textContent='等待深度同步';
     $('domHint').textContent='同步後顯示買賣掛量';$('domClock').textContent='—';
     $('domBalance').textContent='';$('domBalance').style.background='';
@@ -9049,7 +9322,7 @@ const smartDOM=(()=>{
       }
       next[side]={seen};
     }
-    previous=next;domFlow.frame(fresh.ms,next);
+    previous=next;inlineDOM.update(next,ms);domFlow.frame(fresh.ms,next);
     while(changes.length&&changes[0].ms<=ms-5000)changes.shift();
     if(expanded()&&!d.split&&ms-updated>=180)paint();
   }
@@ -9286,7 +9559,7 @@ const terminalUI=(()=>{
   }
   return {open,close,status,setSide,savedVp};
 })();
-// BTCUSDT USD-M. Keep observed depth and liquidation snapshots in this tab only.
+// BTCUSDT USD-M. Keep sampled depth separate from live-only trading signals.
 function liquidationPrint(a,symbol='BTCUSDT'){
   const o=a?.o;
   if(a?.e!=='forceOrder'||o?.s!==symbol||(a.st!=null&&a.st!==1)||
@@ -9382,7 +9655,7 @@ const futuresDesk=(()=>{
   const observer=new ResizeObserver(scheduleFit);
   window.addEventListener('resize',scheduleFit);
   function close(){
-    terminalUI.close();plotNavigation.reset();pastDepth.close();recognition.close();observer.disconnect();
+    viewCache=undefined;imageBands=undefined;inlineDOM.close();depthHistory.close();terminalUI.close();plotNavigation.reset();pastDepth.close();recognition.close();observer.disconnect();
     if(desk){
       $('coreControls').insertBefore($('priceGroup').parentNode,$('toggleVp'));
       $('coreControls').insertBefore($('fpStyle'),$('zoomPair'));
@@ -9405,7 +9678,7 @@ const futuresDesk=(()=>{
     $('chartType').setAttribute('role','button');$('chartType').tabIndex=0;
     $('chartType').title='切換 K 線與 Footprint';
     for(const id of ['layout','terminalBar','offline','coreBar','fpInfo','plotRow','monthNav','derivBar','cvdCanvas','derivDetail','liqLog','liquidity','scanTools','levelEntry','pastControls'])observer.observe($(id));
-    terminalUI.open();showPanes(closed);select('oi');resume();
+    terminalUI.open();inlineDOM.open();void depthHistory.open(desk);showPanes(closed);select('oi');resume();
   }
   function pause(){
     if(!desk)return;
@@ -9545,7 +9818,8 @@ const futuresDesk=(()=>{
       ask[i]=(b.levels.get('A'+p)?.size||0)/1e8;
       levels[i]=bid[i]+ask[i];
     }
-    d.frames.push({ms,mid,lo,levels,bid,ask,session:d.session,seq:b.seq});
+    const frame={ms,mid,lo,levels,bid,ask,bestBid:b.bbo.B,bestAsk:b.bbo.A,session:d.session,seq:b.seq};
+    d.frames.push(frame);depthHistory.record(d,frame);
     while(d.frames.length>1400||d.frames[0]?.ms<ms-600000)d.frames.shift();
   }
   function print(book,t,nq){
@@ -9691,41 +9965,86 @@ const futuresDesk=(()=>{
     label(bars?'+'+fmtBTC(max):fmtBTC(hi),g.edge+6,31);
     label(bars?'−'+fmtBTC(max):fmtBTC(lo),g.edge+6,bars?h-13:Math.max(49,h-46));
   }
+  // Cache the raster between pointer moves. Only columns fitting the viewport
+  // enter the Gaussian filter. The crosshair always reads the source samples.
   const raster=document.createElement('canvas');
+  let imageBands,imagePalette;
+  let viewCache;
+  function mapColumns(all,start,end,limit){
+    if(viewCache&&viewCache.all===all&&viewCache.start===start&&viewCache.end===end&&viewCache.limit===limit)return viewCache;
+    const rows=[],until=[];
+    let lastBin=-1,pooled=false;
+    for(const f of all){
+      if(f.ms<start||f.ms>end)continue;
+      const bin=Math.min(limit-1,Math.floor((f.ms-start)*limit/(end-start)));
+      if(bin===lastBin){
+        // Pool by absolute price, never by a moving array offset.
+        const j=rows.length-1,old=rows[j];
+        const lo=Math.min(old.lo,f.lo),hi=Math.max(old.lo+old.levels.length,f.lo+f.levels.length);
+        if(hi-lo<=512){
+          // Copy only once per pixel unless the covered price interval grows.
+          if(!pooled||lo!==old.lo||hi-lo!==old.levels.length){
+            const values=new Float32Array(hi-lo).fill(NaN);
+            values.set(old.levels,old.lo-lo);
+            rows[j]={ms:old.ms,mid:old.mid,lo,levels:values};pooled=true;
+          }
+          const values=rows[j].levels;
+          for(let k=0;k<f.levels.length;k++){
+            const q=f.levels[k],i=f.lo-lo+k;
+            if(q>=0&&!(values[i]>=q))values[i]=q;
+          }
+        }else{rows[j]=f;pooled=false}
+        until[j]=f.ms;
+      }else{rows.push(f);until.push(f.ms);lastBin=bin;pooled=false}
+    }
+    return viewCache={all,start,end,limit,rows,until};
+  }
   function heat(){
     const d=desk;if(!d||!d.split)return;
     const {c,w,h,label}=layerCanvas($('liqMap'));
     if(!w||!h)return;
-    const last=d.frames.at(-1);
-    if(!last){label('等待永續合約深度快照',w/2,h/2,'#9dbadb','center');put('mapRead','1 USDT / 格　·　掛量與成交以 BTC 顯示');return}
+    const all=depthHistory.archive??depthHistory.frames(d),last=all.at(-1);
+    if(!last){label(depthHistory.archive?'此時段無深度快照':'等待永續合約深度快照',w/2,h/2,'#9dbadb','center');put('mapRead','1 USDT / 格　·　掛量與成交以 BTC 顯示');return}
     const range=+$('mapRange').value,span=+$('mapSpan').value;
-    const end=last.ms,start=Math.max(end-span,Math.min(d.frames[0].ms,end-5000));
-    const frames=d.frames.filter(f=>f.ms>=start);
-    const top=Math.round(last.mid)+range,n=range*2,edge=w-65,stop=edge-Math.min(62,w*.1),bottom=h-66;
-    const x=ms=>(ms-start)/(end-start)*stop,y=p=>(top-p)*bottom/n;
+    $('heatIn').disabled=range===1;$('heatOut').disabled=range===100;
+    const end=last.ms,start=Math.max(end-span,Math.min(all[0].ms,end-5000));
+    const top=Math.round(last.mid)+range,n=range*2,edge=w-69,stop=edge-Math.min(62,w*.1),bottom=h-66;
+    if(stop<1||bottom<1)return;
+    const x=(ms)=>(ms-start)/(end-start)*stop,y=(p)=>(top-p)*bottom/n;
+    const {rows:frames,until}=mapColumns(all,start,end,Math.min(850,Math.ceil(stop)));
     const count=frames.length;
-    const {bands:shades,height,peak}=depthFilter.frames('map',frames,top-n,top,bottom/n);
-    raster.width=count;raster.height=height;
-    const ctx=raster.getContext('2d');
     const col=(f,j)=>f.levels[top-j-1-f.lo];
-    const pixels=ctx.createImageData(count,height),data=pixels.data;
-    for(let i=0;i<count;i++){
-      for(let j=0;j<height;j++){
-        const rgb=depthInk.rgb[shades[i*height+height-1-j]],idx=4*(j*count+i);
+    const {bands,height,peak}=depthFilter.frames('map',frames,top-n,top,bottom/n);
+    if(imageBands!==bands||imagePalette!==depthInk.gradient){
+      raster.width=count;raster.height=height;
+      const ctx=raster.getContext('2d'),pixels=ctx.createImageData(count,height),data=pixels.data;
+      for(let i=0;i<count;i++)for(let j=0;j<height;j++){
+        const rgb=depthInk.rgb[bands[i*height+height-1-j]],idx=4*(j*count+i);
         data[idx]=rgb[0];data[idx+1]=rgb[1];data[idx+2]=rgb[2];data[idx+3]=255;
       }
+      ctx.putImageData(pixels,0,0);imageBands=bands;imagePalette=depthInk.gradient;
     }
-    ctx.putImageData(pixels,0,0);
     c.fillStyle='#0a101a';c.fillRect(0,0,edge,bottom);
     c.save();c.beginPath();c.rect(0,0,stop,bottom);c.clip();
     for(let i=0;i<count;i++){
-      const a=x(frames[i].ms),b=x(Math.min(frames[i+1]?.ms??end,frames[i].ms+1250));
+      const a=x(frames[i].ms),b=x(Math.min(frames[i+1]?.ms??end,until[i]+1250));
       c.drawImage(raster,i,0,1,height,Math.floor(a),0,Math.max(1,Math.ceil(b)-Math.floor(a)),bottom);
     }
-    for(let i=1;i<count;i++){
-      const a=frames[i-1],b=frames[i];if(b.ms-a.ms>1250)continue;
-      line(c,x(a.ms),y(a.mid),x(b.ms),y(b.mid),'#d4eafb99');
+    // Keep both paths at the actual exchange quotes. Alternating dashes
+    // reveal both colours when a one-tick spread falls below one pixel.
+    for(const side of ['bestAsk','bestBid']){
+      c.beginPath();c.strokeStyle=side==='bestBid'?'#58f6c8':'#ff7592';c.lineWidth=1.3;
+      if(range>10){c.setLineDash([4,4]);c.lineDashOffset=side==='bestBid'?4:0}
+      let prev=0;
+      for(const f of all){
+        if(f.ms<start||f.ms>end||f[side]==null)continue;
+        if(!prev||f.ms-prev>1250)c.moveTo(x(f.ms),y(f[side]));
+        else c.lineTo(x(f.ms),y(f[side]));
+        prev=f.ms;
+      }
+      c.stroke();
     }
+    c.setLineDash([]);c.lineDashOffset=0;
     const min=+$('mapMin').value,vol=new Map(),bubbles=new Map();
     for(const t of d.trades){
       if(t.ms<start||t.ms>end)continue;
@@ -9749,15 +10068,31 @@ const futuresDesk=(()=>{
     }
     for(let j=0;j<n;j++){
       const q=col(last,j);if(!q)continue;
-      const p=top-j-.5,len=(edge-stop)*Math.sqrt(q/peak);
-      c.fillStyle=(p>last.mid?depthInk.sell:depthInk.buy)+'ad';c.fillRect(edge-len,y(p+.5),len,Math.max(1,bottom/n-.5));
+      const p=top-j-1,len=(edge-stop)*Math.sqrt(q/peak);
+      const idx=p-last.lo;
+      const live=last===d.frames.at(-1)?d.frames.at(-1):undefined;
+      // A single dollar bin can contain both sides. Historical totals do not
+      // carry a side split, so show an ambiguous bin in a neutral shade.
+      if(live?.bid?.[idx]&&live.ask[idx]){
+        const split=len*live.bid[idx]/q;
+        c.fillStyle=depthInk.buy+'ad';c.fillRect(edge-split,y(p+1),split,Math.max(1,bottom/n-.5));
+        c.fillStyle=depthInk.sell+'ad';c.fillRect(edge-len,y(p+1),len-split,Math.max(1,bottom/n-.5));
+      }else{
+        const color=live?.ask?.[idx]||p>(last.bestBid??last.mid)?depthInk.sell:
+          live?.bid?.[idx]||p+1<=(last.bestAsk??last.mid)?depthInk.buy:'#96a9cb';
+        c.fillStyle=color+'ad';c.fillRect(edge-len,y(p+1),len,Math.max(1,bottom/n-.5));
+      }
     }
-    const stride=range===20?5:range===50?10:20;
+    const stride=range<=1?.2:range<=2?.5:range<=5?1:range<=10?2:range===20?5:range===50?10:20;
+    const quotes=last.bestBid!=null&&last.bestAsk!=null;
+    const askY=y(last.bestAsk??last.mid),bidY=y(last.bestBid??last.mid);
+    const badgeA=Math.max(10,Math.min(bottom-30,askY,(askY+bidY)/2-10));
+    const badgeB=Math.min(bottom-10,Math.max(badgeA+20,bidY));
     for(let p=Math.ceil((top-n)/stride)*stride;p<top;p+=stride){
       line(c,0,y(p),edge,y(p),'#8ebaca25',true);
       // Reserve the live price badge and keep the outer ticks inside the map.
       const py=y(p);
-      if(py>=7&&py<=bottom-7&&Math.abs(py-y(last.mid))>=17)label(p.toFixed(1),w-5,py,'#adc0d5','right');
+      if(py>=7&&py<=bottom-7&&(quotes?Math.min(Math.abs(py-badgeA),Math.abs(py-badgeB)):Math.abs(py-y(last.mid)))>=17)label(p.toFixed(1),w-5,py,'#adc0d5','right');
     }
     const steps=Math.max(2,Math.floor(stop/98));
     for(let i=0;i<=steps;i++){
@@ -9765,22 +10100,27 @@ const futuresDesk=(()=>{
       line(c,px,0,px,h-20,'#8ebaca40',true);
       label(stamp(start+(end-start)*i/steps),Math.max(28,px),h-10,'#8fa7bd','center',10);
     }
-    line(c,0,y(last.mid),edge,y(last.mid),'#caf2ff99',true);
-    c.fillStyle='#a2e4fb';c.fillRect(edge,y(last.mid)-9,w-edge,18);
-    label(last.mid.toFixed(2),w-4,y(last.mid),'#082235','right');
+    if(quotes){
+      for(const [side,price,py,center,color] of [['A',last.bestAsk,askY,badgeA,'#ff829c'],['B',last.bestBid,bidY,badgeB,'#56e2bd']]){
+        line(c,stop,py,edge,center,color);
+        c.fillStyle=color;c.fillRect(edge,center-9,w-edge,18);
+        label(side+' '+price.toFixed(1),w-4,center,'#071822','right',11,w-edge-7);
+      }
+    }else label(last.mid.toFixed(2),w-4,y(last.mid),'#a2e4fb','right');
     label('Vol BTC',w-4,h-44,'#92a9c1','right');
     label('UTC',w-4,h-10,'#92a9c1','right');
     if(probe&&probe.x<edge&&probe.y<bottom){
       const {x:px,y:py}=probe,t=start+Math.min(1,px/stop)*(end-start);
-      const frame=frames.findLast(f=>f.ms<=t),p=Math.floor(top-py*n/bottom);
+      const frame=all.findLast(f=>f.ms<=t),p=Math.floor(top-py*n/bottom);
       const size=frame&&t-frame.ms<1250?frame.levels[p-frame.lo]:null;
       line(c,px,0,px,h-20,'#ffdf74');line(c,0,py,edge,py,'#ffdf74aa',true);
       const near=Array.from(bubbles.values()).find(b=>Math.abs(x(b.t.ms)-px)<6&&Math.abs(y(b.t.exact)-py)<6);
       const text=near?'　'+(near.t.side==='B'?'主買 ':'主賣 ')+fmtBTC(near.size)+' BTC':'';
       put('mapRead',stamp(t)+' UTC　'+p+' USDT　掛量 '+fmtBTC(size)+' BTC'+text);
     }else{
-      const b=d.depth?.bbo;
-      put('mapRead',b?'買一 '+b.B.toFixed(1)+'　賣一 '+b.A.toFixed(1)+'　峰值 '+fmtBTC(peak)+' BTC · 1 USDT/格':'最後快照 '+stamp(last.ms)+' UTC');
+      const fresh=d.depth&&last===d.frames.at(-1)&&Date.now()-last.ms<3000;
+      const spread=quotes?'買一 '+last.bestBid.toFixed(1)+'　賣一 '+last.bestAsk.toFixed(1)+'　價差 '+(last.bestAsk-last.bestBid).toFixed(1):'';
+      put('mapRead',(fresh?'':'歷史 '+stamp(last.ms)+' UTC　')+spread+'　峰值 '+fmtBTC(peak)+' BTC');
     }
   }
   for(const k of ['oi','delta','fund','past'])$(k+'Tab').onclick=()=>{if(closed){showPanes(false);savePanes()}select(k)};
@@ -9803,13 +10143,56 @@ const futuresDesk=(()=>{
     if(!desk||!fp.g)return;
     plotNavigation.halt();fp.width=fp.g.compact?151:desk.split?10:null;fp.centre=fp.step=null;fp.mouse=null;draw();
   };
+  const mapCanvas=$('liqMap'),touches=new Map();
+  let dragY,pinch=0,pinchTime=false,wheelSum=0,wheelTime=0;
+  function zoomMap(direction,time=false){
+    const select=time?$('mapSpan'):$('mapRange');
+    const index=Math.max(0,Math.min(select.options.length-1,select.selectedIndex+direction));
+    if(index===select.selectedIndex)return;
+    select.selectedIndex=index;select.dispatchEvent(new Event('change'));
+  }
+  $('heatIn').onclick=()=>zoomMap(-1);
+  $('heatOut').onclick=()=>zoomMap(1);
+  $('heatReset').onclick=()=>{$('mapRange').value='50';$('mapSpan').value='300000';probe=null;heat()};
+  mapCanvas.addEventListener('wheel',e=>{
+    if(!desk?.split)return;
+    e.preventDefault();
+    if(e.timeStamp-wheelTime>200||Math.sign(wheelSum)!==Math.sign(e.deltaY))wheelSum=0;
+    wheelTime=e.timeStamp;wheelSum+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1);
+    if(Math.abs(wheelSum)>=38){zoomMap(Math.sign(wheelSum),e.shiftKey||e.offsetY>mapCanvas.clientHeight-32);wheelSum=0}
+  },{passive:false});
+  mapCanvas.onpointerdown=e=>{
+    if(e.button!==0)return;
+    mapCanvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    dragY=e.offsetX>=mapCanvas.clientWidth-69?e.clientY:undefined;
+    if(touches.size===2){
+      const [a,b]=touches.values();
+      pinchTime=Math.abs(a.x-b.x)>Math.abs(a.y-b.y);
+      pinch=Math.hypot(a.x-b.x,a.y-b.y);dragY=undefined;probe=null;
+    }
+  };
+  mapCanvas.onpointerup=mapCanvas.onpointercancel=mapCanvas.onlostpointercapture=e=>{
+    touches.delete(e.pointerId);dragY=undefined;pinch=0;
+  };
   let pendingHeat;
-  $('liqMap').onpointermove=e=>{
+  mapCanvas.onpointermove=e=>{
+    if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size>=2){
+      const [a,b]=touches.values(),dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(pinch>0&&(dist>pinch*1.24||dist<pinch*.8)){zoomMap(dist>pinch?-1:1,pinchTime);pinch=dist}
+      return;
+    }
+    if(dragY!=null){
+      if(Math.abs(e.clientY-dragY)>34){zoomMap(e.clientY<dragY?-1:1);dragY=e.clientY}
+      return;
+    }
     probe={x:e.offsetX,y:e.offsetY};
     if(!pendingHeat)pendingHeat=setTimeout(()=>{pendingHeat=null;heat()},50);
   };
-  $('liqMap').onpointerleave=()=>{probe=null;heat()};
-  for(const id of ['mapRange','mapSpan','mapMin'])$(id).onchange=heat;
+  mapCanvas.onpointerleave=()=>{probe=null;heat()};
+  for(const id of ['mapRange','mapSpan','mapMin'])$(id).onchange=()=>{
+    probe=null;if(!depthHistory.archive)depthHistory.ensure(+$('mapSpan').value);heat();
+  };
   const deriv=$('derivChart');
   // Funding uses its own 30-day time scale. Never project those slots onto bars.
   deriv.onpointerdown=e=>{if(tab!=='fund'&&desk)startTimeDrag(deriv,e)};
