@@ -1,5 +1,7 @@
 # CME Monitor
 
+[完整原始碼](https://github.com/Yamamoto789/cme-monitor) · [MIT 授權](LICENSE) · [建置指南](https://github.com/Yamamoto789/cme-monitor#快速建置)
+
 [開啟訂單流 Demo](https://yamamoto789.github.io/cme-monitor-demo/) · [試用 ES／NQ 逐單回放](https://yamamoto789.github.io/cme-monitor-demo/pulse/)
 
 主圖使用 Binance USDⓈ-M 永續合約的公開行情，預設顯示 BTCUSDT 最近 30 個完整 UTC 日和當日成交。縮小看 K 線，放大查看 Footprint。公開深度按價位彙總（MBP），無法直接追蹤每張委託的排隊順位。
@@ -17,4 +19,4 @@ ES／NQ 回放使用合成的逐筆委託（MBO）範例。按「單步」即可
 
 橋接可以讀取 ATAS 的冰山、掃單與停損連鎖分類。API 直連不包含這些 ATAS 標註。即使 ATAS X 已能顯示 MBO，自製程式仍需完成 Rithmic Conformance 審查，確認應用程式和行情權限後，才能使用 Paper Trading 直連。
 
-這個公開倉庫只提供網頁 Demo。本機指標、啟動捷徑和 Rust 閘道均未隨附。兩種本機接入方式都只讀取行情，不下單，也不會將私人行情轉發到公開頁面。
+本倉庫提供建置好的網頁。核心演算法、ATAS X 指標、啟動捷徑和 Rust 閘道均可在[主倉庫](https://github.com/Yamamoto789/cme-monitor)取得，專案自有程式碼採用 MIT 授權。第三方行情與 SDK 另依供應商條款使用。兩種本機接入方式都只讀取行情，不下單，也不會將私人行情轉發到公開頁面。

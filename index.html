@@ -1,6 +1,29 @@
 <!doctype html>
 <html lang="zh-Hant" class="hosted">
 <meta charset="utf-8">
+<!--
+MIT License
+
+Copyright (c) 2026 Yamamoto789
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://demo.dxfeed.com wss://fstream.binance.com https://fapi.binance.com/fapi/v1/ https://fapi.binance.com/futures/data/openInterestHist https://data.binance.vision/data/futures/um/daily/trades/ https://data.binance.vision/data/futures/um/daily/bookDepth/BTCUSDT/">
 <title>CME Monitor · Order Flow</title>
@@ -9511,13 +9534,13 @@ const depthHistory=(()=>{
 })();
 
 // Generated from replay/src/mbp-signals.ts by "npm run build". Do not edit.
-// Iceberg, sweep and stop-run candidates from public USD-M trades and price-level depth (MBP).
+// Iceberg, sweep and stop-run candidates from trades and price-level depth (MBP).
 // The feed has no order IDs, order types or hidden size, so every event is an estimate.
 // Trades and snapshots are merged by exchange time. An event uses only data up to its own ts and
 // never changes afterwards, so replaying history and following the live feed agree.
 
 
-const MbpSignals={create(symbol,tick){
+const MbpSignals={create(symbol,tick,onReady,profile='auto'){
   if(!(tick>0)||!Number.isFinite(tick))throw Error('最小跳動單位無效');
   const LIMIT=300,LAG=300,STALE=1500,SILENCE=30000;          // Merge wait, depth validity, gap without IDs.
   const GAP=100,BURST=400,WARM=100,LOOK=60,READY=30000;      // Bursts and the reference window.
@@ -9526,6 +9549,9 @@ const MbpSignals={create(symbol,tick){
   const both=[1,-1];
 
   const name=symbol.toUpperCase().replace(/[^A-Z0-9]/g,''),coin=name.replace(/(USDT|USDC|FDUSD|BUSD|USD)$/,'')||name;
+  const nq=profile!=='legacy'&&tick===.25&&/^NQ(?:[HMUZ]\d{1,2})?$/.test(name);
+  const adaptive=nq&&profile==='auto';
+  let run,serial=0,density=0,densityAt=0;
   // Smallest notional worth marking, in quote currency. Recent trading raises it, never lowers it.
   const floor=({BTC:100000,ETH:50000})[coin]??10000;
   let digits=0;
@@ -9567,10 +9593,12 @@ const MbpSignals={create(symbol,tick){
   const levels={1:new Map(),'-1':new Map()};
 
   function cut(){
+    run=undefined;density=0;densityAt=0;
     seconds=[];second=null;since=NaN;hi=-Infinity;lo=Infinity;volume=0;
     for(const dir of both){bursts[dir]=chains[dir]=null;touched[dir]=NaN;levels[dir].clear()}
   }
   function reset(){
+    serial=0;
     list=[];prints=[];books=[];book=null;lastTrade=lastDepth=applied=-Infinity;lastId=undefined;
     sizes=spread();spans=spread();seen=0;sizeHi=sizeMid=spanHi=Infinity;swept[1]=swept[-1]=-Infinity;
     for(const d of both){muted[d].clear();upgrade[d]=Infinity}
@@ -9581,7 +9609,8 @@ const MbpSignals={create(symbol,tick){
     const side=dir>0?'buy':'sell',price=priceOf(key);
     let i=list.length;
     while(i&&list[i-1].ts>ts)i--;
-    list.splice(i,0,Object.freeze({id:[kind,side,ts,price].join(':'),kind,ts,price,side,...detail}));
+    const id=[kind,side,ts,price].join(':')+(nq&&kind==='sweep'?':'+(++serial):'');
+    list.splice(i,0,Object.freeze({id,kind,ts,price,side,...detail}));
     if(list.length>LIMIT)list.shift();
   }
 
@@ -9594,18 +9623,71 @@ const MbpSignals={create(symbol,tick){
     hi=-Infinity;lo=Infinity;volume=0;
     for(const s of seconds){hi=Math.max(hi,s.hi);lo=Math.min(lo,s.lo);volume+=s.vol}
     second={id,hi:-Infinity,lo:Infinity,vol:0};
-    if(seen>=WARM){sizeHi=sizes.at(.99);sizeMid=sizes.at(.8);spanHi=spans.at(.97)-1}
+    if(seen>=WARM){
+      const firstBaseline=spanHi===Infinity;
+      sizeHi=sizes.at(.99);sizeMid=sizes.at(.8);spanHi=spans.at(.97)-1;
+      if(firstBaseline)onReady?.(ts);
+    }
   }
 
-  function applyTrade({ts,key,qty,dir,gap}){
+  // Group on one clock at a time. Chart time and reference alignment always
+  // stay in receive milliseconds, even when the source has a different offset.
+  function finishRun(ts){
+    const x=run;run=undefined;
+    if(!x||x.levels<2)return;
+    const ticks=Math.abs(x.ext-x.from),spanUs=x.lastUs-x.firstUs;
+    const supported=x.restingBefore!=null&&x.firstQty>=x.restingBefore;
+    const short=x.restingBefore!=null&&!supported;
+    const tight=x.clock!=='ms'&&spanUs<=Math.min(80,x.windowUs);
+    const score=Number(x.qty>=3)+Number(x.levels>=3)+Number(supported)+Number(tight)
+      -Number(x.skipped)-Number(short);
+    const grade=score>=2&&(supported||tight)?'strong':score>=1?'medium':'weak';
+    const timing=x.clock==='ms'?'本機同毫秒':(x.clock==='source'?'來源':'接收')+'間隔 '+spanUs+' μs';
+    emit('sweep',ts,x.ext,x.dir,{start:x.ts,end:x.lastMs,qty:x.qty,from:priceOf(x.from),ticks,levels:x.levels,
+      firstQty:x.firstQty,restingBefore:x.restingBefore,clock:x.clock,grade,windowUs:x.windowUs,spanUs,
+      evidence:timing+'，主動'+(x.dir>0?'買':'賣')+'盤從 '+px(x.from)+' 成交至 '+px(x.ext)+
+        '，共 '+x.levels+' 個價位、'+x.qty+' 口。可能包含多張委託。'});
+  }
+  function groupNq(t){
+    const {ts,key,dir,qty}=t;
+    // One-second exponential activity estimate. Freeze the timing limit at
+    // the first print, bounding both adjacent gaps and the total run span.
+    density=density*Math.exp(-(ts-densityAt)/1000)+1;densityAt=ts;
+    const clock=!adaptive?'ms':t.sourceUs?'source':t.receiveUs?'receive':'ms';
+    const us=clock==='source'?t.sourceUs:clock==='receive'?t.receiveUs:ts*1000;
+    const windowUs=clock==='ms'?1000:Math.max(35,Math.round(300/(1+density/40)));
+    const recent=book&&book.ts<ts&&ts-book.ts<=250?book:null;
+    const resting=dir>0?recent?.A:recent?.B;
+    if(run){
+      const step=(key-run.ext)*dir;
+      const timeBreak=clock==='ms'?ts!==run.ts:
+        us<run.lastUs||us-run.lastUs>run.windowUs||us-run.firstUs>run.windowUs*2||ts-run.ts>1;
+      // A visible skipped level during a busy burst is a separate candidate.
+      const skip=adaptive&&density>=25&&step>1&&resting?.has(run.ext+dir);
+      if(t.breakBefore||run.dir!==dir||run.clock!==clock||timeBreak||step<0||skip)finishRun(ts);
+    }
+    if(!run)run={ts,dir,from:key,ext:key,qty:0,levels:1,firstQty:0,restingBefore:resting?.get(key),
+      clock,firstUs:us,lastUs:us,lastMs:ts,windowUs,skipped:false};
+    if(key===run.from)run.firstQty+=qty;
+    if(run.ext!==key){run.skipped ||= Math.abs(run.ext-key)>1;run.ext=key;run.levels++}
+    run.qty+=qty;run.lastUs=us;run.lastMs=ts;
+  }
+  function applyTrade(t){
+    const {ts,key,qty,dir,gap}=t;
     applied=ts;
-    if(gap)cut();
+    if(gap){
+      // After silence the old millisecond is complete. An ID gap inside the
+      // same millisecond is ambiguous, so discard it instead of joining it.
+      if(run&&ts>run.ts)finishRun(ts);
+      cut();
+    }
     if(!(since<=ts))since=ts;
     for(const d of both){
       const b=bursts[d];
       if(b&&(ts-b.last>GAP||ts-b.start>BURST))closeBurst(b,Math.min(b.last+GAP,b.start+BURST)+1);
     }
     roll(ts);
+    if(nq&&Number.isFinite(spanHi))groupNq(t);
     for(const d of both){
       const c=chains[d];
       if(!c)continue;
@@ -9657,12 +9739,12 @@ const MbpSignals={create(symbol,tick){
       swept[dir]=ts;upgrade[dir]=cooled?qty*3:Infinity;
       return true;
     }
-    if(r&&allow(r.qty)){
+    if(!nq&&r&&allow(r.qty)){
       const ticks=(r.ext-r.from)*dir;
       emit('sweep',ts,r.ext,dir,{start:r.ts,end:r.ts,qty:r.qty,from:priceOf(r.from),ticks,levels:r.levels,
         evidence:'同一毫秒內，主動'+(dir>0?'買':'賣')+'盤從 '+px(r.from)+' 連續掃至 '+px(r.ext)+
           '，跨 '+ticks+' 跳、共 '+r.levels+' 個成交價，合計 '+amount(r.qty)+'。只計入同向連續成交，可能來自多張委託，僅屬推估。'});
-    }else if(b.clean||b.prefix){
+    }else if(!nq&&(b.clean||b.prefix)){
       const {ext,qty,levels}=b.prefix??b,end=b.prefix?.ts??b.last,ticks=(ext-b.from)*dir;
       if(end>b.start&&levels>=4&&ticks>=Math.max(3,spanHi,b.from/20000)&&
          qty>=Math.max(least(ext),sizeHi)&&b.opp<=qty/4&&allow(qty)){
@@ -9723,6 +9805,7 @@ const MbpSignals={create(symbol,tick){
   }
 
   function applyDepth(next){
+    if(run&&next.ts>run.lastMs+(run.clock==='ms'?0:1))finishRun(next.ts);
     const stale=!!book&&next.ts-book.ts>STALE;
     book=next;
     for(const dir of both){
@@ -9787,7 +9870,7 @@ const MbpSignals={create(symbol,tick){
 
   reset();
   return {
-    trade({ts,price,qty,side,id}){
+    trade({ts,price,qty,side,id,breakBefore,sourceUs,receiveUs}){
       if(!Number.isFinite(ts)||!(price>0)||!(qty>0)||!Number.isFinite(price*qty)||side!=='buy'&&side!=='sell')return;
       let gap=false;
       if(id!=null&&lastId!=null){
@@ -9799,7 +9882,7 @@ const MbpSignals={create(symbol,tick){
         gap=ts-lastTrade>SILENCE;
       }
       lastId=id;lastTrade=ts;
-      prints.push({ts,key:Math.round(price/tick),qty,dir:side==='buy'?1:-1,gap});
+      prints.push({ts,key:Math.round(price/tick),qty,dir:side==='buy'?1:-1,gap,breakBefore,sourceUs,receiveUs});
       drain();
     },
     depth({ts,bids,asks}){
