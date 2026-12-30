@@ -1112,7 +1112,8 @@ body.unified #coreBar #ladderToggle[aria-pressed=true]{color:#67e6ca;background:
 </div>
 <div id="flowScope"></div><div id="flowEvidence"></div>
 <details id="flowGuide"><summary>判讀方式與資料限制</summary>
-同價反覆成交並觀察到掛量回補，才列為疑似冰山。掃單看短時間內同向跨價成交。停損連鎖看突破後多波成交加速。門檻會隨近期成交調整。<br>
+掃單優先看同一毫秒內連續掃過至少三個價格的成交，也會標出 60 毫秒內跨至少四價的大額成交。同方向提示後冷卻一秒，期間若出現至少三倍且達近期大額門檻的掃單，可追加提示一次。<br>
+同價成交量達觀察期間最大掛量的兩倍，並至少回補兩輪，才可能列為疑似冰山。停損連鎖看突破後多波成交加速。門檻會隨近期成交調整。<br>
 Binance 公開深度按價位彙總，沒有委託 ID，無法證明隱藏量、單一掃單或停損指令。冰山只看本頁收到的連續深度。歷史僅分析已載入的成交，單靠 K 線不產生訊號。可放大圖表或從「資料」補逐筆。已分析段數包含未收盤的區段。整日檔會優先分析目前視窗末端的六小時，往前平移可檢查更早的時段。歷史區段會沿用已核對的前一分鐘成交，缺資料時會重新累積基準。<br>
 數量為主動成交 BTC。圖標避開重疊，從可視區內最近 300 筆候選篩選，清單顯示最近 60 筆，點選可定位。顏色按類型區分，不代表買賣方向。</details>
 <div id="flowRange"></div><div id="flowRows"></div>
@@ -9560,6 +9561,8 @@ const MbpSignals={create(symbol,tick){
   let book;
   const bursts={1:null,'-1':null},chains={1:null,'-1':null};
   const swept={1:0,'-1':0},touched={1:NaN,'-1':NaN};
+  const upgrade={1:Infinity,'-1':Infinity};
+  const muted={1:new Map(),'-1':new Map()};
   // Resting levels by aggressor: buyers hit asks, sellers hit bids.
   const levels={1:new Map(),'-1':new Map()};
 
@@ -9570,6 +9573,7 @@ const MbpSignals={create(symbol,tick){
   function reset(){
     list=[];prints=[];books=[];book=null;lastTrade=lastDepth=applied=-Infinity;lastId=undefined;
     sizes=spread();spans=spread();seen=0;sizeHi=sizeMid=spanHi=Infinity;swept[1]=swept[-1]=-Infinity;
+    for(const d of both){muted[d].clear();upgrade[d]=Infinity}
     cut();
   }
 
@@ -9611,17 +9615,30 @@ const MbpSignals={create(symbol,tick){
     }
     let b=bursts[dir];
     const other=bursts[-dir];
-    if(other)other.opp+=qty;
+    if(other){other.opp+=qty;other.run=undefined}
     // The stream can interleave takers, so a small step back does not end a move.
     if(b&&(b.ext-key)*dir>Math.max(1,(b.ext-b.from)*dir/4)){closeBurst(b,ts);b=null}
     if(b){
+      if(b.clean&&(ts-b.last>20||ts-b.start>60||(key-b.ext)*dir<0)){
+        // Preserve an already completed push when an unrelated tail arrives.
+        if(b.last>b.start&&b.levels>=4)b.prefix={ts:b.last,from:b.from,ext:b.ext,levels:b.levels,qty:b.qty};
+        b.clean=false;
+      }
       b.last=ts;b.qty+=qty;
       if((key-b.ext)*dir>0){b.ext=key;b.levels++}
     }else{
       const look=Math.min(LOOK*1000,ts-since);
-      bursts[dir]={dir,start:ts,last:ts,from:key,ext:key,levels:1,qty,opp:0,
+      b=bursts[dir]={dir,start:ts,last:ts,from:key,ext:key,levels:1,qty,opp:0,clean:true,
         ref:look<READY||!volume?NaN:dir>0?hi:lo,range:hi-lo,rate:volume/look,look};
     }
+    // Keep only a contiguous, monotone run in one millisecond. A reversal or
+    // a change of aggressor side separates runs even inside the same bucket.
+    let r=b.run;
+    if(!r||r.ts!==ts||(key-r.ext)*dir<0)r=b.run={ts,from:key,ext:key,levels:1,qty:0};
+    if(r.ext!==key){r.ext=key;r.levels++}
+    r.qty+=qty;
+    if(r.levels>=3&&(r.ext-r.from)*dir>=Math.max(spanHi,r.from/20000)&&
+       r.qty>=Math.max(least(r.ext),sizeMid)&&(!b.best||r.qty>b.best.qty))b.best=r;
     const s=second;
     s.hi=Math.max(s.hi,key);s.lo=Math.min(s.lo,key);s.vol+=qty;
     hi=Math.max(hi,key);lo=Math.min(lo,key);
@@ -9631,13 +9648,29 @@ const MbpSignals={create(symbol,tick){
   function closeBurst(b,ts){
     const {dir}=b,span=(b.ext-b.from)*dir;
     bursts[dir]=null;
-    if(seen>=WARM&&b.levels>=3&&span>=Math.max(2,spanHi)&&b.qty>=Math.max(least(b.ext),sizeHi)&&b.opp<=b.qty/4&&
-      ts-swept[dir]>=1000){
-      swept[dir]=ts;
-      emit('sweep',ts,b.ext,dir,{start:b.start,end:b.last,qty:b.qty,from:priceOf(b.from),ticks:span,levels:b.levels,
-        evidence:(b.last>b.start?(b.last-b.start)+' 毫秒內':'同一毫秒內')+'主動'+(dir>0?'買':'賣')+'盤由 '+px(b.from)+' 推至 '+px(b.ext)+
-          '，跨 '+span+' 跳、至少 '+b.levels+' 個成交價，合計 '+amount(b.qty)+'，量約居近期連續成交的前 1%。'+
+    const r=b.best;
+    // One upgrade per cooldown. Keep the original print immutable and only
+    // escalate when the new run is both exceptional and at least 3x larger.
+    const cooled=ts-swept[dir]>=1000;
+    function allow(qty){
+      if(seen<WARM||(!cooled&&qty<Math.max(sizeHi,upgrade[dir])))return false;
+      swept[dir]=ts;upgrade[dir]=cooled?qty*3:Infinity;
+      return true;
+    }
+    if(r&&allow(r.qty)){
+      const ticks=(r.ext-r.from)*dir;
+      emit('sweep',ts,r.ext,dir,{start:r.ts,end:r.ts,qty:r.qty,from:priceOf(r.from),ticks,levels:r.levels,
+        evidence:'同一毫秒內，主動'+(dir>0?'買':'賣')+'盤從 '+px(r.from)+' 連續掃至 '+px(r.ext)+
+          '，跨 '+ticks+' 跳、共 '+r.levels+' 個成交價，合計 '+amount(r.qty)+'。只計入同向連續成交，可能來自多張委託，僅屬推估。'});
+    }else if(b.clean||b.prefix){
+      const {ext,qty,levels}=b.prefix??b,end=b.prefix?.ts??b.last,ticks=(ext-b.from)*dir;
+      if(end>b.start&&levels>=4&&ticks>=Math.max(3,spanHi,b.from/20000)&&
+         qty>=Math.max(least(ext),sizeHi)&&b.opp<=qty/4&&allow(qty)){
+        emit('sweep',ts,ext,dir,{start:b.start,end,qty,from:priceOf(b.from),ticks,levels,
+        evidence:(end-b.start)+' 毫秒內主動'+(dir>0?'買':'賣')+'盤由 '+px(b.from)+' 推至 '+px(ext)+
+          '，跨 '+ticks+' 跳、至少 '+levels+' 個成交價，合計 '+amount(qty)+'，量約居近期連續成交的前 1%。'+
           '依公開成交推估，無法確認是否同一張委託。'});
+      }
     }
     push(b,ts);
     sizes.add(b.qty,ts);spans.add(span+1,ts);seen++;
@@ -9678,13 +9711,14 @@ const MbpSignals={create(symbol,tick){
     }
     // The snapshot already reflects a trade that arrives this late. Counting it would fake a refill.
     if(ts<=book.ts){map.delete(key);return}
+    if(ts<(muted[dir].get(key)??-Infinity))return;
     let v=map.get(key);
-    if(v&&v.mute&&ts>=v.mute){map.delete(key);v=undefined}
     if(!v){
       const q=(dir>0?book.A:book.B).get(key);
       if(!q)return;
-      map.set(key,v={start:ts,last:ts,q,peak:q,traded:0,pending:0,prints:0,net:0,debt:0,back:0,rounds:0,zero:0,mute:0});
+      map.set(key,v={start:ts,last:ts,q,peak:q,traded:0,pending:0,prints:0,times:0,net:0,debt:0,back:0,rounds:0,zero:0});
     }
+    if(!v.prints||v.last!==ts)v.times++;
     v.last=ts;v.traded+=qty;v.pending+=qty;v.prints++;
   }
 
@@ -9698,7 +9732,6 @@ const MbpSignals={create(symbol,tick){
       const rows=dir>0?next.A:next.B,end=dir>0?next.endA:next.endB,opposite=dir>0?next.bestB:next.bestA;
       const ready=seen>=WARM&&next.ts-since>=READY;
       for(const [key,v] of map){
-        if(v.mute){if(next.ts>=v.mute)map.delete(key);continue}
         const q=rows.get(key)??0;
         // Drop levels that expired, left the visible rows or flipped to the other side.
         if(next.ts-v.last>IDLE||next.ts-v.start>LIFE||!q&&(key-end)*dir>0||(opposite-key)*dir>=0){map.delete(key);continue}
@@ -9719,8 +9752,13 @@ const MbpSignals={create(symbol,tick){
           continue;
         }
         v.zero=0;
-        if(v.rounds<3||v.prints<5||v.traded<need||v.traded<v.peak*1.5||v.net<v.traded/2)continue;
-        v.mute=next.ts+MUTE;
+        // Two separate refills can suffice when turnover is large and most
+        // of it is replaced. Split prints in the same millisecond count once.
+        if(!ready||v.times<3||v.prints<5||next.ts-v.last>REACT||v.traded<Math.max(need,v.peak*2))continue;
+        if(v.rounds<2||v.net<v.traded*(v.rounds>=3?.5:.7))continue;
+        // Price crossings invalidate evidence, but must not cancel a mute.
+        for(const [k,until] of muted[dir])if(until<=next.ts)muted[dir].delete(k);
+        muted[dir].set(key,next.ts+MUTE);map.delete(key);
         emit('iceberg',next.ts,key,dir,{start:v.start,end:v.last,qty:v.traded,resting:dir>0?'ask':'bid',refills:v.rounds,
           refilled:v.net,peak:v.peak,shown:q,
           evidence:px(key)+' 在 '+((next.ts-v.start)/1000).toFixed(1)+' 秒內被主動'+(dir>0?'買':'賣')+'盤成交 '+v.prints+' 次，共 '+amount(v.traded)+
